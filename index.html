@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>DoneByHabit & Tasks</title>
+  <title>Трекер Красивый</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -63,7 +63,7 @@
     }
     .habit-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; }
 
-    /* Горизонтальная сетка дела (1 шаг = 5 минут) */
+    /* Горизонтальная сетка дела (1 шаг = 1 день по Омску) */
     .task-grid {
       display: flex;
       flex-wrap: wrap;
@@ -102,11 +102,11 @@
 <body>
 
   <header>
-    <div class="logo">Done<span>By</span>Habit</div>
+    <div class="logo">Трекер <span>Красивый</span></div>
     <button class="add-btn" onclick="openModal()">+</button>
   </header>
 
-  <div class="section-title">Дела (интервал 5 мин)</div>
+  <div class="section-title">Дела (интервал 1 день • Омск)</div>
   <div id="tasks-container"></div>
 
   <div class="section-title">Привычки</div>
@@ -135,13 +135,26 @@
     let items = {};
     let appStarted = false;
 
-    const dates = [];
-    for (let i = 139; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dates.push(d.toISOString().split('T')[0]);
+    const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6 (Asia/Omsk)
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    // Возвращает номер дня (целое число суток с эпохи) по времени Омска
+    function omskDayIndex(timestampMs) {
+      return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS);
     }
-    const todayStr = dates[dates.length - 1];
+
+    // Возвращает YYYY-MM-DD по времени Омска
+    function omskDateStr(timestampMs) {
+      const shifted = new Date(timestampMs + OMSK_OFFSET_MS);
+      return shifted.toISOString().split('T')[0];
+    }
+
+    const dates = [];
+    const nowMs = Date.now();
+    for (let i = 139; i >= 0; i--) {
+      dates.push(omskDateStr(nowMs - i * DAY_MS));
+    }
+    const todayStr = omskDateStr(nowMs);
 
     const storage = {
       getKeys: () => new Promise(resolve => {
@@ -304,11 +317,22 @@
       }
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function render() {
       const tasksEl = document.getElementById('tasks-container');
       const habitsEl = document.getElementById('habits-container');
       tasksEl.innerHTML = '';
       habitsEl.innerHTML = '';
+
+      const currentNow = Date.now();
+      const currentTodayStr = omskDateStr(currentNow);
 
       Object.entries(items).forEach(([key, item]) => {
         if (!item) return;
@@ -316,10 +340,12 @@
         card.className = 'card';
 
         if (item.type === 'task') {
-          const createdAt = item.createdAt || Date.now();
-          const endTime = item.completedAt || Date.now();
-          const diffMs = Math.max(0, endTime - createdAt);
-          const intervals = Math.max(1, Math.floor(diffMs / (5 * 60 * 1000)) + 1);
+          const createdAt = item.createdAt || currentNow;
+          const endTime = item.completedAt || currentNow;
+          const startDay = omskDayIndex(createdAt);
+          const endDay = Math.max(startDay, omskDayIndex(endTime));
+          const daysPassed = endDay - startDay; // 0 в день создания, 1 на следующий день по Омску
+          const intervals = daysPassed + 1;
           const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
 
@@ -329,14 +355,13 @@
             dotsHtml += `<div class="task-dot" style="background-color: ${dotColor};"></div>`;
           }
 
-          const minsPassed = Math.floor(diffMs / 60000);
           card.innerHTML = `
             <div class="card-header">
               <div class="title-group">
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
-                  <div class="item-name">${item.name}</div>
-                  <div class="item-meta">Ключ: ${key} • прошло ${minsPassed} мин.</div>
+                  <div class="item-name">${escapeHtml(item.name)}</div>
+                  <div class="item-meta">Ключ: ${key} • дней: ${intervals} (с ${omskDateStr(createdAt)})</div>
                 </div>
               </div>
               <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
@@ -346,7 +371,7 @@
           tasksEl.appendChild(card);
         } else {
           const completed = Array.isArray(item.completed) ? item.completed : [];
-          const isDoneToday = completed.includes(todayStr);
+          const isDoneToday = completed.includes(currentTodayStr);
           const completedSet = new Set(completed);
 
           let dotsHtml = '';
@@ -360,7 +385,7 @@
               <div class="title-group">
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
-                  <div class="item-name">${item.name}</div>
+                  <div class="item-name">${escapeHtml(item.name)}</div>
                   <div class="item-meta">Ключ: ${key}</div>
                 </div>
               </div>
