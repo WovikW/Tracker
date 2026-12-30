@@ -62,14 +62,11 @@
     }
     .check-btn:active { transform: scale(0.9); }
 
-    /* Обёртка годовой сетки с днями недели слева и номерами недель снизу */
-    .year-scroll { overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-    .year-board {
-      display: grid;
-      grid-template-columns: 14px auto;
-      column-gap: 6px;
-      align-items: start;
-      width: max-content;
+    /* Фиксированная колонка дней недели + прокручиваемая годовая сетка */
+    .year-frame {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
     }
     .weekday-col {
       display: grid;
@@ -77,6 +74,8 @@
       gap: 3px;
       align-items: center;
       justify-items: center;
+      width: 14px;
+      flex-shrink: 0;
     }
     .weekday-label {
       color: #ffffff;
@@ -84,6 +83,19 @@
       font-weight: 600;
       line-height: 1;
       user-select: none;
+    }
+    .year-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      min-width: 0;
+    }
+    .year-board {
+      display: grid;
+      grid-template-rows: auto auto;
+      row-gap: 5px;
+      width: max-content;
     }
     .year-grid {
       display: grid;
@@ -107,12 +119,10 @@
       cursor: default;
     }
     .week-row {
-      grid-column: 2;
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 10px;
       gap: 3px;
-      margin-top: 5px;
       align-items: start;
     }
     .week-num {
@@ -160,7 +170,7 @@
     <button class="add-btn" onclick="openModal()">+</button>
   </header>
 
-  <div class="section-title">Дела (интервал 1 ден)</div>
+  <div class="section-title">Дела (интервал 1 день)</div>
   <div id="tasks-container"></div>
 
   <div class="section-title">Привычки</div>
@@ -488,11 +498,13 @@
       });
 
       return `
-        <div class="year-scroll" data-scroll-key="${escapeHtml(scrollKey)}" data-current-week="${currentWeekIdx}" onscroll="handleGridScroll(this)">
-          <div class="year-board">
-            <div class="weekday-col">${weekdaysHtml}</div>
-            <div class="year-grid">${dotsHtml}</div>
-            <div class="week-row">${weeksHtml}</div>
+        <div class="year-frame">
+          <div class="weekday-col">${weekdaysHtml}</div>
+          <div class="year-scroll" data-scroll-key="${escapeHtml(scrollKey)}" data-current-week="${currentWeekIdx}" onscroll="handleGridScroll(this)">
+            <div class="year-board">
+              <div class="year-grid">${dotsHtml}</div>
+              <div class="week-row">${weeksHtml}</div>
+            </div>
           </div>
         </div>
       `;
