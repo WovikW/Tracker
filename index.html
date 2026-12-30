@@ -82,6 +82,11 @@
       justify-content: center;
       cursor: pointer;
     }
+    .year-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
 
     .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .streak-badge {
@@ -300,8 +305,8 @@
 
     function changeItemYear(key, delta) {
       const currentYear = getOmskYear(Date.now());
-      const cur = selectedYears[key] || currentYear;
-      selectedYears[key] = cur + delta;
+      const cur = Math.max(currentYear, selectedYears[key] || currentYear);
+      selectedYears[key] = Math.max(currentYear, cur + delta);
       render();
     }
 
@@ -538,10 +543,11 @@
         .replace(/"/g, '"');
     }
 
-    function buildYearStepHtml(key) {
+    function buildYearStepHtml(key, selectedYear, minYear) {
+      const prevDisabled = selectedYear <= minYear ? ' disabled' : '';
       return `
         <span class="year-step-group">
-          <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год">‹</button>
+          <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год"${prevDisabled}>‹</button>
           <button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)" title="Следующий год">›</button>
         </span>
       `;
@@ -589,7 +595,8 @@
 
       Object.entries(items).forEach(([key, item]) => {
         if (!item) return;
-        const selectedYear = selectedYears[key] || currentYear;
+        const selectedYear = Math.max(currentYear, selectedYears[key] || currentYear);
+        selectedYears[key] = selectedYear;
         const yearColumns = buildOmskYearColumns(selectedYear);
 
         const currentWeekCol = yearColumns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
@@ -597,7 +604,7 @@
           ? (currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length)
           : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
 
-        const stepHtml = buildYearStepHtml(key);
+        const stepHtml = buildYearStepHtml(key, selectedYear, currentYear);
         const card = document.createElement('div');
         card.className = 'card';
 
