@@ -27,10 +27,18 @@
     .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
     .logo span { color: #a3e635; }
     .add-btn {
-      width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #48484a;
-      background: transparent; color: var(--text-main); font-size: 20px; line-height: 1;
-      padding: 0; display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid #48484a;
+      background: transparent;
+      color: var(--text-main);
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .section-title { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 18px 0 10px; }
@@ -39,7 +47,7 @@
       background-color: var(--card-bg); border-radius: 16px; padding: 14px;
       margin-bottom: 12px; border: 1px solid #2c2c2e;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
     .title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .more-btn {
       width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e;
@@ -47,6 +55,44 @@
     }
     .item-name { font-size: 15px; font-weight: 500; }
     .item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .year-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .year-step-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .year-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid #3a3a3c;
+      background: #2c2c2e;
+      color: #ffffff;
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .year-select {
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 7px;
+      border: 1px solid #3a3a3c;
+      background: #121214;
+      color: #ffffff;
+      font-size: 11px;
+      outline: none;
+      cursor: pointer;
+    }
 
     .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .streak-badge {
@@ -172,7 +218,11 @@
 
   <header>
     <div class="logo">Трекер <span>Красивый</span></div>
-    <button class="add-btn" onclick="openModal()">+</button>
+    <button class="add-btn" onclick="openModal()" aria-label="Добавить">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
   </header>
 
   <div class="section-title">Дела (интервал 1 день)</div>
@@ -203,6 +253,7 @@
     let selectedColor = COLORS[0];
     let selectedType = 'task';
     let items = {};
+    let selectedYears = {};
     let appStarted = false;
 
     const scrollPositions = {};
@@ -256,6 +307,36 @@
         columns.push({ weekIndex: col + 1, weekNum, days });
       }
       return columns;
+    }
+
+    function getYearOptions(item, currentYear) {
+      const years = new Set([2026, 2027, currentYear - 1, currentYear, currentYear + 1]);
+      if (item?.type === 'habit' && Array.isArray(item.completed)) {
+        item.completed.forEach(d => {
+          const y = Number(String(d).slice(0, 4));
+          if (y) years.add(y);
+        });
+      }
+      if (item?.type === 'task') {
+        if (item.createdAt) years.add(getOmskYear(item.createdAt));
+        if (item.completedAt) years.add(getOmskYear(item.completedAt));
+      }
+      return Array.from(years).sort((a, b) => a - b);
+    }
+
+    function changeItemYear(key, delta) {
+      const currentYear = getOmskYear(Date.now());
+      const cur = selectedYears[key] || currentYear;
+      selectedYears[key] = cur + delta;
+      render();
+    }
+
+    function setItemYear(key, yearStr) {
+      const y = Number(yearStr);
+      if (!Number.isNaN(y)) {
+        selectedYears[key] = y;
+        render();
+      }
     }
 
     function captureScrollPositions() {
@@ -383,6 +464,7 @@
           const keyToDelete = items[arg1] ? arg1 : Object.keys(items).find(k => items[k]?.name?.toLowerCase() === arg1.toLowerCase());
           if (keyToDelete) {
             delete items[keyToDelete];
+            delete selectedYears[keyToDelete];
             delete scrollPositions[`habit:${keyToDelete}`];
             delete scrollPositions[`task:${keyToDelete}`];
             await storage.removeItem(keyToDelete);
@@ -407,6 +489,7 @@
         : { type: 'task', name, createdAt: Date.now(), completedAt: null };
 
       items[key] = item;
+      selectedYears[key] = getOmskYear(Date.now());
       await storage.setItem(key, JSON.stringify(item));
       render();
     }
@@ -466,6 +549,7 @@
 
       const doDelete = async () => {
         delete items[key];
+        delete selectedYears[key];
         delete scrollPositions[`habit:${key}`];
         delete scrollPositions[`task:${key}`];
         await storage.removeItem(key);
@@ -488,7 +572,25 @@
         .replace(/"/g, '"');
     }
 
-    function buildYearBoardHtml(scrollKey, columns, currentWeekIdx, renderCellHtml) {
+    function buildYearControlsHtml(key, item, selectedYear, currentYear) {
+      const options = getYearOptions(item, currentYear)
+        .map(y => `<option value="${y}"${y === selectedYear ? ' selected' : ''}>${y}</option>`)
+        .join('');
+
+      return `
+        <div class="year-controls">
+          <div class="year-step-group">
+            <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год">‹</button>
+            <button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)" title="Следующий год">›</button>
+          </div>
+          <select class="year-select" onchange="setItemYear('${key}', this.value)" aria-label="Выбор года">
+            ${options}
+          </select>
+        </div>
+      `;
+    }
+
+    function buildYearBoardHtml(scrollKey, columns, currentWeekIdx, currentTodayStr, renderCellHtml) {
       const weekdaysHtml = WEEKDAYS.map(ch => `<div class="weekday-label">${ch}</div>`).join('');
 
       let dotsHtml = '';
@@ -527,13 +629,18 @@
       const currentYear = getOmskYear(currentNow);
       const currentTodayStr = omskDateStr(currentNow);
       const currentDayIdx = omskDayIndex(currentNow);
-      const yearColumns = buildOmskYearColumns(currentYear);
-
-      const currentWeekCol = yearColumns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
-      const currentWeekIdx = currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length;
 
       Object.entries(items).forEach(([key, item]) => {
         if (!item) return;
+        const selectedYear = selectedYears[key] || currentYear;
+        const yearColumns = buildOmskYearColumns(selectedYear);
+
+        const currentWeekCol = yearColumns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
+        const currentWeekIdx = selectedYear === currentYear
+          ? (currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length)
+          : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
+
+        const controlsHtml = buildYearControlsHtml(key, item, selectedYear, currentYear);
         const card = document.createElement('div');
         card.className = 'card';
 
@@ -546,7 +653,7 @@
           const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
 
-          const boardHtml = buildYearBoardHtml(`task:${key}`, yearColumns, currentWeekIdx, (cell) => {
+          const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) {
               return `<div class="grid-dot empty-slot"></div>`;
             }
@@ -562,7 +669,8 @@
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)}</div>
+                  <div class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</div>
+                  ${controlsHtml}
                 </div>
               </div>
               <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
@@ -577,7 +685,7 @@
           const streak = calcStreak(completed, currentNow);
           const color = item.color || '#38bdf8';
 
-          const boardHtml = buildYearBoardHtml(`habit:${key}`, yearColumns, currentWeekIdx, (cell) => {
+          const boardHtml = buildYearBoardHtml(`habit:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) {
               return `<div class="grid-dot habit-dot empty-slot"></div>`;
             }
@@ -593,7 +701,8 @@
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">${currentYear}</div>
+                  <div class="item-meta">${selectedYear}</div>
+                  ${controlsHtml}
                 </div>
               </div>
               <div class="actions">
