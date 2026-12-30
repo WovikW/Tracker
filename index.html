@@ -62,26 +62,71 @@
     }
     .check-btn:active { transform: scale(0.9); }
 
-    /* Сетка привычки (7 рядов, 20 колонок) */
-    .habit-grid {
+    /* Обёртка годовой сетки с днями недели слева и номерами недель снизу */
+    .year-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .year-board {
       display: grid;
-      grid-template-rows: repeat(7, 1fr);
+      grid-template-columns: 14px auto;
+      column-gap: 6px;
+      align-items: start;
+      width: max-content;
+    }
+    .weekday-col {
+      display: grid;
+      grid-template-rows: repeat(7, 10px);
+      gap: 3px;
+      align-items: center;
+      justify-items: center;
+    }
+    .weekday-label {
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+      user-select: none;
+    }
+    .year-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 10px);
       grid-auto-flow: column;
-      gap: 4px;
-      overflow-x: auto;
+      grid-auto-columns: 10px;
+      gap: 3px;
     }
-    .habit-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; cursor: pointer; transition: background-color 0.2s; }
-
-    /* Горизонтальная сетка дела (1 шаг = 1 день по Омску) */
-    .task-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+    .grid-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      transition: background-color 0.2s;
     }
-    .task-dot {
-      width: 10px; height: 10px; border-radius: 3px;
-      transition: background-color 0.3s;
+    .grid-dot.habit-dot {
+      border-radius: 50%;
+      cursor: pointer;
     }
+    .grid-dot.empty-slot {
+      background: transparent !important;
+      cursor: default;
+    }
+    .week-row {
+      grid-column: 2;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 10px;
+      gap: 3px;
+      margin-top: 5px;
+      align-items: start;
+    }
+    .week-num {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 8px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -2px;
+      justify-self: center;
+      user-select: none;
+    }
+    .week-num.upcoming { color: #ffffff; }
+    .week-num.past { color: #8e8e93; }
 
     /* Модальное окно */
     .modal {
@@ -115,7 +160,7 @@
     <button class="add-btn" onclick="openModal()">+</button>
   </header>
 
-  <div class="section-title">Дела (интервал 1 день • Омск)</div>
+  <div class="section-title">Дела (интервал 1 день)</div>
   <div id="tasks-container"></div>
 
   <div class="section-title">Привычки</div>
@@ -139,6 +184,7 @@
   <script>
     let tg = null;
     const COLORS = ['#38bdf8', '#a855f7', '#f87171', '#4ade80', '#fbbf24'];
+    const WEEKDAYS = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
     let selectedColor = COLORS[0];
     let selectedType = 'task';
     let items = {};
@@ -146,7 +192,6 @@
 
     const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6 (Asia/Omsk)
     const DAY_MS = 24 * 60 * 60 * 1000;
-    const DAYS_COUNT = 140;
 
     function omskDayIndex(timestampMs) {
       return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS);
@@ -157,16 +202,44 @@
       return shifted.toISOString().split('T')[0];
     }
 
-    function buildDates(nowMs) {
-      const list = [];
-      for (let i = DAYS_COUNT - 1; i >= 0; i--) {
-        list.push(omskDateStr(nowMs - i * DAY_MS));
-      }
-      return list;
+    function getOmskYear(timestampMs) {
+      return Number(omskDateStr(timestampMs).slice(0, 4));
     }
 
-    let dates = buildDates(Date.now());
-    let todayStr = dates[dates.length - 1];
+    // Строит календарный год по Омску (от 1 января до 31 декабря), выровненный по неделям (Пн..Вс)
+    function buildOmskYearColumns(year) {
+      const jan1UtcMs = Date.UTC(year, 0, 1) - OMSK_OFFSET_MS;
+      const dec31UtcMs = Date.UTC(year, 11, 31) - OMSK_OFFSET_MS;
+
+      const jan1Dow = new Date(Date.UTC(year, 0, 1)).getUTCDay(); // 0=Вс, 1=Пн
+      const leadEmpty = (jan1Dow + 6) % 7;
+
+      const dec31Dow = new Date(Date.UTC(year, 11, 31)).getUTCDay();
+      const trailEmpty = (7 - dec31Dow) % 7;
+
+      const cells = [];
+      for (let i = 0; i < leadEmpty; i++) {
+        cells.push({ dateStr: null, dayIndex: null });
+      }
+
+      const totalDays = Math.round((dec31UtcMs - jan1UtcMs) / DAY_MS) + 1;
+      for (let i = 0; i < totalDays; i++) {
+        const ts = jan1UtcMs + i * DAY_MS;
+        cells.push({ dateStr: omskDateStr(ts), dayIndex: omskDayIndex(ts) });
+      }
+
+      for (let i = 0; i < trailEmpty; i++) {
+        cells.push({ dateStr: null, dayIndex: null });
+      }
+
+      const columns = [];
+      for (let col = 0; col < cells.length / 7; col++) {
+        const weekNum = String(col + 1).padStart(2, '0');
+        const days = cells.slice(col * 7, col * 7 + 7);
+        columns.push({ weekIndex: col + 1, weekNum, days });
+      }
+      return columns;
+    }
 
     const storage = {
       getKeys: () => new Promise(resolve => {
@@ -361,6 +434,31 @@
         .replace(/"/g, '&quot;');
     }
 
+    function buildYearBoardHtml(columns, currentWeekIdx, renderCellHtml) {
+      const weekdaysHtml = WEEKDAYS.map(ch => `<div class="weekday-label">${ch}</div>`).join('');
+
+      let dotsHtml = '';
+      let weeksHtml = '';
+
+      columns.forEach(col => {
+        const weekClass = col.weekIndex >= currentWeekIdx ? 'upcoming' : 'past';
+        weeksHtml += `<div class="week-num ${weekClass}">${col.weekNum}</div>`;
+        col.days.forEach(cell => {
+          dotsHtml += renderCellHtml(cell, col);
+        });
+      });
+
+      return `
+        <div class="year-scroll">
+          <div class="year-board">
+            <div class="weekday-col">${weekdaysHtml}</div>
+            <div class="year-grid">${dotsHtml}</div>
+            <div class="week-row">${weeksHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const tasksEl = document.getElementById('tasks-container');
       const habitsEl = document.getElementById('habits-container');
@@ -368,8 +466,13 @@
       habitsEl.innerHTML = '';
 
       const currentNow = Date.now();
-      dates = buildDates(currentNow);
-      todayStr = dates[dates.length - 1];
+      const currentYear = getOmskYear(currentNow);
+      const currentTodayStr = omskDateStr(currentNow);
+      const currentDayIdx = omskDayIndex(currentNow);
+      const yearColumns = buildOmskYearColumns(currentYear);
+
+      const currentWeekCol = yearColumns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
+      const currentWeekIdx = currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length;
 
       Object.entries(items).forEach(([key, item]) => {
         if (!item) return;
@@ -381,44 +484,17 @@
           const endTime = item.completedAt || currentNow;
           const startDay = omskDayIndex(createdAt);
           const endDay = Math.max(startDay, omskDayIndex(endTime));
-          const daysPassed = endDay - startDay;
-          const intervals = daysPassed + 1;
+          const daysCount = endDay - startDay + 1;
           const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
 
-          let dotsHtml = '';
-          const visibleDots = Math.min(intervals, 200);
-          for (let i = 0; i < visibleDots; i++) {
-            dotsHtml += `<div class="task-dot" style="background-color: ${dotColor};"></div>`;
-          }
-
-          card.innerHTML = `
-            <div class="card-header">
-              <div class="title-group">
-                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
-                <div>
-                  <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">Ключ: ${key} • дней: ${intervals} (с ${omskDateStr(createdAt)})</div>
-                </div>
-              </div>
-              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
-            </div>
-            <div class="task-grid">${dotsHtml}</div>
-          `;
-          tasksEl.appendChild(card);
-        } else {
-          const completed = Array.isArray(item.completed) ? item.completed : [];
-          const isDoneToday = completed.includes(todayStr);
-          const completedSet = new Set(completed);
-          const streak = calcStreak(completed, currentNow);
-          const color = item.color || '#38bdf8';
-
-          let dotsHtml = '';
-          dates.forEach(d => {
-            const active = completedSet.has(d);
-            const isTodayDot = d === todayStr;
-            const ring = isTodayDot ? 'box-shadow: inset 0 0 0 1.5px #ffffff;' : '';
-            dotsHtml += `<div class="habit-dot" title="${d}" onclick="toggleHabitDate('${key}', '${d}')" style="background-color: ${active ? color : color + '22'}; ${ring}"></div>`;
+          const boardHtml = buildYearBoardHtml(yearColumns, currentWeekIdx, (cell) => {
+            if (!cell.dateStr) {
+              return `<div class="grid-dot empty-slot"></div>`;
+            }
+            const inSpan = cell.dayIndex >= startDay && cell.dayIndex <= endDay;
+            const bg = inSpan ? dotColor : '#2c2c2e';
+            return `<div class="grid-dot" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
@@ -427,7 +503,37 @@
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">Ключ: ${key}</div>
+                  <div class="item-meta">Ключ: ${key} • дней: ${daysCount} (с ${omskDateStr(createdAt)})</div>
+                </div>
+              </div>
+              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
+            </div>
+            ${boardHtml}
+          `;
+          tasksEl.appendChild(card);
+        } else {
+          const completed = Array.isArray(item.completed) ? item.completed : [];
+          const isDoneToday = completed.includes(currentTodayStr);
+          const completedSet = new Set(completed);
+          const streak = calcStreak(completed, currentNow);
+          const color = item.color || '#38bdf8';
+
+          const boardHtml = buildYearBoardHtml(yearColumns, currentWeekIdx, (cell) => {
+            if (!cell.dateStr) {
+              return `<div class="grid-dot habit-dot empty-slot"></div>`;
+            }
+            const active = completedSet.has(cell.dateStr);
+            const bg = active ? color : `${color}22`;
+            return `<div class="grid-dot habit-dot" title="${cell.dateStr}" onclick="toggleHabitDate('${key}', '${cell.dateStr}')" style="background-color: ${bg};"></div>`;
+          });
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="title-group">
+                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
+                <div>
+                  <div class="item-name">${escapeHtml(item.name)}</div>
+                  <div class="item-meta">Ключ: ${key} • ${currentYear}</div>
                 </div>
               </div>
               <div class="actions">
@@ -435,7 +541,7 @@
                 <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${color}; color: #0f0f11;` : ''}">✓</button>
               </div>
             </div>
-            <div class="habit-grid">${dotsHtml}</div>
+            ${boardHtml}
           `;
           habitsEl.appendChild(card);
         }
