@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>DoneByHabit</title>
-  <script src="https://telegram.org"></script>
+  <title>DoneByHabit & Tasks</title>
+  <script>
+    (function() {
+      const s = document.createElement('script');
+      s.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js';
+      s.onload = () => window.initTelegramApp && window.initTelegramApp();
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     :root {
       --bg-color: #0f0f11;
@@ -16,7 +23,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { background-color: var(--bg-color); color: var(--text-main); padding: 16px; padding-bottom: 40px; }
 
-    /* Шапка */
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
     .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
     .logo span { color: #a3e635; }
@@ -26,46 +32,49 @@
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
 
-    /* Карточка привычки */
-    .habit-card {
-      background-color: var(--card-bg); border-radius: 16px; padding: 14px;
-      margin-bottom: 14px; border: 1px solid #2c2c2e;
-    }
-    .habit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .habit-title-group { display: flex; align-items: center; gap: 10px; }
-    .more-btn {
-      width: 28px; height: 28px; border-radius: 50%; background: #2c2c2e;
-      color: var(--text-muted); border: none; font-size: 14px; cursor: pointer;
-    }
-    .habit-name { font-size: 15px; font-weight: 500; }
+    .section-title { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 18px 0 10px; }
 
-    .actions { display: flex; align-items: center; gap: 8px; }
-    .streak-badge {
-      width: 32px; height: 32px; border-radius: 50%; background: #2c2c2e;
-      color: var(--text-muted); font-size: 12px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center;
+    .card {
+      background-color: var(--card-bg); border-radius: 16px; padding: 14px;
+      margin-bottom: 12px; border: 1px solid #2c2c2e;
     }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .title-group { display: flex; align-items: center; gap: 10px; }
+    .more-btn {
+      width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e;
+      color: var(--text-muted); border: none; font-size: 12px; cursor: pointer;
+    }
+    .item-name { font-size: 15px; font-weight: 500; }
+    .item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
     .check-btn {
       width: 32px; height: 32px; border-radius: 50%; border: none;
       background: #2c2c2e; color: var(--text-muted); font-size: 16px;
-      cursor: pointer; transition: transform 0.1s; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
     }
-    .check-btn:active { transform: scale(0.9); }
 
-    /* Сетка активности (7 рядов, 20 колонок) */
-    .grid {
+    /* Сетка привычки (7 рядов, 20 колонок) */
+    .habit-grid {
       display: grid;
       grid-template-rows: repeat(7, 1fr);
       grid-auto-flow: column;
       gap: 4px;
-      overflow-x: auto;
     }
-    .dot {
-      width: 100%; aspect-ratio: 1; border-radius: 50%;
-      background-color: #2c2c2e; transition: background-color 0.2s;
+    .habit-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; }
+
+    /* Горизонтальная сетка дела (1 шаг = 5 минут) */
+    .task-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .task-dot {
+      width: 10px; height: 10px; border-radius: 3px;
+      transition: background-color 0.3s;
     }
 
-    /* Модальное окно добавления */
+    /* Модальное окно */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       align-items: center; justify-content: center; padding: 20px; z-index: 100;
@@ -74,14 +83,16 @@
     .modal-content {
       background: var(--card-bg); padding: 20px; border-radius: 16px; width: 100%; max-width: 360px;
     }
-    .modal-content h3 { margin-bottom: 12px; font-size: 17px; }
+    .type-switch { display: flex; gap: 8px; margin-bottom: 14px; background: #121214; padding: 4px; border-radius: 10px; }
+    .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+    .type-btn.active { background: #2c2c2e; color: #fff; }
     .modal-content input {
       width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3a3a3c;
       background: #121214; color: #fff; font-size: 15px; margin-bottom: 14px; outline: none;
     }
     .colors { display: flex; gap: 10px; margin-bottom: 18px; }
     .color-opt { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
-    .color-opt.selected { border-color: #fff; transform: scale(1.1); }
+    .color-opt.selected { border-color: #fff; }
     .modal-btns { display: flex; gap: 10px; }
     .modal-btns button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; }
     .btn-cancel { background: #2c2c2e; color: #fff; }
@@ -95,195 +106,307 @@
     <button class="add-btn" onclick="openModal()">+</button>
   </header>
 
+  <div class="section-title">Дела (интервал 5 мин)</div>
+  <div id="tasks-container"></div>
+
+  <div class="section-title">Привычки</div>
   <div id="habits-container"></div>
 
-  <!-- Окно создания привычки -->
   <div class="modal" id="modal">
     <div class="modal-content">
-      <h3>Новая привычка</h3>
-      <input type="text" id="habit-input" placeholder="Например: Стакан воды по утрам">
+      <div class="type-switch">
+        <button class="type-btn active" id="btn-type-task" onclick="setType('task')">Дело</button>
+        <button class="type-btn" id="btn-type-habit" onclick="setType('habit')">Привычка</button>
+      </div>
+      <input type="text" id="item-input" placeholder="Название...">
       <div class="colors" id="color-picker"></div>
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal()">Отмена</button>
-        <button class="btn-save" onclick="addHabit()">Создать</button>
+        <button class="btn-save" onclick="createItemFromModal()">Создать</button>
       </div>
     </div>
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      tg.setHeaderColor('#0f0f11');
-      tg.setBackgroundColor('#0f0f11');
-    }
-
+    let tg = null;
     const COLORS = ['#38bdf8', '#a855f7', '#f87171', '#4ade80', '#fbbf24'];
     let selectedColor = COLORS[0];
-    let habits = [];
+    let selectedType = 'task';
+    let items = {};
+    let appStarted = false;
 
-    // Генерация списка дат за последние 140 дней (20 недель)
-    const DAYS_COUNT = 140;
     const dates = [];
-    for (let i = DAYS_COUNT - 1; i >= 0; i--) {
+    for (let i = 139; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       dates.push(d.toISOString().split('T')[0]);
     }
     const todayStr = dates[dates.length - 1];
 
-    // Работа с Telegram CloudStorage (с fallback на localStorage)
-    function loadData() {
-      const defaultData = [
-        { id: '1', name: 'Стакан воды по утрам', color: '#38bdf8', completed: [todayStr] },
-        { id: '2', name: 'Пилатес каждый день', color: '#a855f7', completed: [] }
-      ];
+    const storage = {
+      getKeys: () => new Promise(resolve => {
+        if (tg?.CloudStorage) {
+          tg.CloudStorage.getKeys((err, keys) => resolve(err ? [] : keys));
+        } else {
+          resolve(Object.keys(localStorage));
+        }
+      }),
+      getItems: (keys) => new Promise(resolve => {
+        if (!keys.length) return resolve({});
+        if (tg?.CloudStorage) {
+          tg.CloudStorage.getItems(keys, (err, vals) => resolve(err ? {} : vals));
+        } else {
+          const res = {};
+          keys.forEach(k => res[k] = localStorage.getItem(k));
+          resolve(res);
+        }
+      }),
+      setItem: (key, val) => new Promise(resolve => {
+        if (tg?.CloudStorage) {
+          tg.CloudStorage.setItem(key, val, () => resolve());
+        } else {
+          localStorage.setItem(key, val);
+          resolve();
+        }
+      }),
+      removeItem: (key) => new Promise(resolve => {
+        if (tg?.CloudStorage) {
+          tg.CloudStorage.removeItem(key, () => resolve());
+        } else {
+          localStorage.removeItem(key);
+          resolve();
+        }
+      })
+    };
 
-      if (tg?.CloudStorage) {
-        tg.CloudStorage.getItem('habits_data', (err, value) => {
-          if (!err && value) {
-            habits = JSON.parse(value);
-          } else {
-            habits = defaultData;
-            saveData();
+    window.initTelegramApp = async function() {
+      if (appStarted) return;
+      appStarted = true;
+
+      tg = window.Telegram?.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#0f0f11');
+        tg.setBackgroundColor('#0f0f11');
+      }
+
+      const allKeys = await storage.getKeys();
+      const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_'));
+      const rawData = await storage.getItems(targetKeys);
+
+      items = {};
+      for (const key of targetKeys) {
+        try { items[key] = JSON.parse(rawData[key]); } catch (e) {}
+      }
+
+      await handleStartParam();
+      render();
+      setInterval(render, 30000);
+    };
+
+    // Фоллбэк на случай открытия вне Telegram
+    setTimeout(() => { if (!appStarted) window.initTelegramApp(); }, 1000);
+
+    function decodeBase64Url(str) {
+      str = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (str.length % 4) str += '=';
+      const bin = atob(str);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function handleStartParam() {
+      const startParam = tg?.initDataUnsafe?.start_param;
+      if (!startParam) return;
+
+      if (sessionStorage.getItem('last_cmd') === startParam) return;
+      sessionStorage.setItem('last_cmd', startParam);
+
+      try {
+        const cmdStr = decodeBase64Url(startParam);
+        const [action, arg1, ...rest] = cmdStr.split(':');
+        const text = rest.join(':');
+
+        if (action === 'add' && (arg1 === 'habit' || arg1 === 'task') && text) {
+          await addNewItem(arg1, text, COLORS[Math.floor(Math.random() * COLORS.length)]);
+          tg?.showAlert?.(`Добавлено (${arg1 === 'task' ? 'дело' : 'привычка'}): ${text}`);
+        } else if (action === 'del' && arg1) {
+          const keyToDelete = items[arg1] ? arg1 : Object.keys(items).find(k => items[k]?.name?.toLowerCase() === arg1.toLowerCase());
+          if (keyToDelete) {
+            delete items[keyToDelete];
+            await storage.removeItem(keyToDelete);
+            tg?.showAlert?.(`Удалено: ${keyToDelete}`);
           }
-          render();
-        });
-      } else {
-        const saved = localStorage.getItem('habits_data');
-        habits = saved ? JSON.parse(saved) : defaultData;
-        render();
+        }
+      } catch (e) {
+        console.error('Ошибка разбора команды бота:', e);
       }
     }
 
-    function saveData() {
-      const json = JSON.stringify(habits);
-      if (tg?.CloudStorage) {
-        tg.CloudStorage.setItem('habits_data', json);
-      } else {
-        localStorage.setItem('habits_data', json);
-      }
+    function getNextKey(type) {
+      let idx = 1;
+      while (items[`${type}_${idx}`]) idx++;
+      return `${type}_${idx}`;
     }
 
-    function toggleToday(id) {
-      const habit = habits.find(h => h.id === id);
-      if (!habit) return;
+    async function addNewItem(type, name, color) {
+      const key = getNextKey(type);
+      const item = type === 'habit'
+        ? { type: 'habit', name, color, completed: [] }
+        : { type: 'task', name, createdAt: Date.now(), completedAt: null };
 
-      const idx = habit.completed.indexOf(todayStr);
-      if (idx > -1) {
-        habit.completed.splice(idx, 1);
-      } else {
-        habit.completed.push(todayStr);
-        tg?.HapticFeedback?.notificationOccurred('success');
-      }
-      saveData();
+      items[key] = item;
+      await storage.setItem(key, JSON.stringify(item));
       render();
     }
 
-    function deleteHabit(id) {
-      const confirmDelete = () => {
-        habits = habits.filter(h => h.id !== id);
-        saveData();
-        render();
-      };
-      if (tg?.showConfirm) {
-        tg.showConfirm('Удалить эту привычку?', (ok) => { if (ok) confirmDelete(); });
-      } else if (confirm('Удалить эту привычку?')) {
-        confirmDelete();
+    async function toggleItem(key) {
+      const item = items[key];
+      if (!item) return;
+
+      if (item.type === 'habit') {
+        item.completed = Array.isArray(item.completed) ? item.completed : [];
+        const idx = item.completed.indexOf(todayStr);
+        if (idx > -1) item.completed.splice(idx, 1);
+        else {
+          item.completed.push(todayStr);
+          tg?.HapticFeedback?.notificationOccurred('success');
+        }
+      } else {
+        if (item.completedAt) {
+          item.completedAt = null;
+        } else {
+          item.completedAt = Date.now();
+          tg?.HapticFeedback?.notificationOccurred('success');
+        }
       }
+      await storage.setItem(key, JSON.stringify(item));
+      render();
     }
 
-    function calcStreak(completed) {
-      let streak = 0;
-      const set = new Set(completed);
-      let d = new Date();
-      if (!set.has(d.toISOString().split('T')[0])) {
-        d.setDate(d.getDate() - 1);
+    async function deleteItem(key) {
+      const current = items[key];
+      if (!current) return;
+
+      const doDelete = async () => {
+        delete items[key];
+        await storage.removeItem(key);
+        render();
+      };
+
+      const msg = `Удалить «${current.name}» (${key})?`;
+      if (tg?.showConfirm) {
+        tg.showConfirm(msg, ok => { if (ok) doDelete(); });
+      } else if (confirm(msg)) {
+        await doDelete();
       }
-      while (set.has(d.toISOString().split('T')[0])) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-      }
-      return streak;
     }
 
     function render() {
-      const container = document.getElementById('habits-container');
-      container.innerHTML = '';
+      const tasksEl = document.getElementById('tasks-container');
+      const habitsEl = document.getElementById('habits-container');
+      tasksEl.innerHTML = '';
+      habitsEl.innerHTML = '';
 
-      habits.forEach(habit => {
-        const isDoneToday = habit.completed.includes(todayStr);
-        const completedSet = new Set(habit.completed);
-        const streak = calcStreak(habit.completed);
-
+      Object.entries(items).forEach(([key, item]) => {
+        if (!item) return;
         const card = document.createElement('div');
-        card.className = 'habit-card';
+        card.className = 'card';
 
-        let dotsHtml = '';
-        dates.forEach(date => {
-          const active = completedSet.has(date);
-          const style = active ? `background-color: ${habit.color};` : `background-color: ${habit.color}22;`;
-          dotsHtml += `<div class="dot" style="${style}"></div>`;
-        });
+        if (item.type === 'task') {
+          const createdAt = item.createdAt || Date.now();
+          const endTime = item.completedAt || Date.now();
+          const diffMs = Math.max(0, endTime - createdAt);
+          const intervals = Math.max(1, Math.floor(diffMs / (5 * 60 * 1000)) + 1);
+          const isDone = Boolean(item.completedAt);
+          const dotColor = isDone ? '#4ade80' : '#ef4444';
 
-        card.innerHTML = `
-          <div class="habit-header">
-            <div class="habit-title-group">
-              <button class="more-btn" onclick="deleteHabit('${habit.id}')">•••</button>
-              <span class="habit-name">${habit.name}</span>
+          let dotsHtml = '';
+          const visibleDots = Math.min(intervals, 200);
+          for (let i = 0; i < visibleDots; i++) {
+            dotsHtml += `<div class="task-dot" style="background-color: ${dotColor};"></div>`;
+          }
+
+          const minsPassed = Math.floor(diffMs / 60000);
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="title-group">
+                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
+                <div>
+                  <div class="item-name">${item.name}</div>
+                  <div class="item-meta">Ключ: ${key} • прошло ${minsPassed} мин.</div>
+                </div>
+              </div>
+              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
             </div>
-            <div class="actions">
-              ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
-              <button class="check-btn" onclick="toggleToday('${habit.id}')"
-                style="${isDoneToday ? `background-color: ${habit.color}; color: #0f0f11;` : ''}">
-                ✓
-              </button>
+            <div class="task-grid">${dotsHtml}</div>
+          `;
+          tasksEl.appendChild(card);
+        } else {
+          const completed = Array.isArray(item.completed) ? item.completed : [];
+          const isDoneToday = completed.includes(todayStr);
+          const completedSet = new Set(completed);
+
+          let dotsHtml = '';
+          dates.forEach(d => {
+            const active = completedSet.has(d);
+            dotsHtml += `<div class="habit-dot" style="background-color: ${active ? item.color : item.color + '22'};"></div>`;
+          });
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="title-group">
+                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
+                <div>
+                  <div class="item-name">${item.name}</div>
+                  <div class="item-meta">Ключ: ${key}</div>
+                </div>
+              </div>
+              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${item.color}; color: #0f0f11;` : ''}">✓</button>
             </div>
-          </div>
-          <div class="grid">${dotsHtml}</div>
-        `;
-        container.appendChild(card);
+            <div class="habit-grid">${dotsHtml}</div>
+          `;
+          habitsEl.appendChild(card);
+        }
       });
     }
 
-    // Логика модального окна
-    function initColors() {
-      const picker = document.getElementById('color-picker');
-      COLORS.forEach(color => {
-        const el = document.createElement('div');
-        el.className = 'color-opt' + (color === selectedColor ? ' selected' : '');
-        el.style.backgroundColor = color;
-        el.onclick = () => {
-          selectedColor = color;
-          document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
-          el.classList.add('selected');
-        };
-        picker.appendChild(el);
-      });
+    function setType(type) {
+      selectedType = type;
+      document.getElementById('btn-type-task').classList.toggle('active', type === 'task');
+      document.getElementById('btn-type-habit').classList.toggle('active', type === 'habit');
+      document.getElementById('color-picker').style.display = type === 'habit' ? 'flex' : 'none';
     }
 
     function openModal() {
-      document.getElementById('habit-input').value = '';
+      document.getElementById('item-input').value = '';
+      setType('task');
       document.getElementById('modal').classList.add('open');
     }
+
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
-    function addHabit() {
-      const name = document.getElementById('habit-input').value.trim();
+    async function createItemFromModal() {
+      const name = document.getElementById('item-input').value.trim();
       if (!name) return;
-      habits.push({
-        id: Date.now().toString(),
-        name,
-        color: selectedColor,
-        completed: []
-      });
-      saveData();
-      render();
+      await addNewItem(selectedType, name, selectedColor);
       closeModal();
     }
 
-    initColors();
-    loadData();
+    const picker = document.getElementById('color-picker');
+    COLORS.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'color-opt' + (c === selectedColor ? ' selected' : '');
+      el.style.backgroundColor = c;
+      el.onclick = () => {
+        selectedColor = c;
+        document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+      };
+      picker.appendChild(el);
+    });
   </script>
 </body>
+</html>
