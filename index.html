@@ -63,7 +63,7 @@
     .check-btn:active { transform: scale(0.9); }
 
     /* Обёртка годовой сетки с днями недели слева и номерами недель снизу */
-    .year-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .year-scroll { overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
     .year-board {
       display: grid;
       grid-template-columns: 14px auto;
@@ -190,6 +190,9 @@
     let items = {};
     let appStarted = false;
 
+    const scrollPositions = {};
+    const initializedScrollKeys = new Set();
+
     const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6 (Asia/Omsk)
     const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -206,12 +209,11 @@
       return Number(omskDateStr(timestampMs).slice(0, 4));
     }
 
-    // Строит календарный год по Омску (от 1 января до 31 декабря), выровненный по неделям (Пн..Вс)
     function buildOmskYearColumns(year) {
       const jan1UtcMs = Date.UTC(year, 0, 1) - OMSK_OFFSET_MS;
       const dec31UtcMs = Date.UTC(year, 11, 31) - OMSK_OFFSET_MS;
 
-      const jan1Dow = new Date(Date.UTC(year, 0, 1)).getUTCDay(); // 0=Вс, 1=Пн
+      const jan1Dow = new Date(Date.UTC(year, 0, 1)).getUTCDay();
       const leadEmpty = (jan1Dow + 6) % 7;
 
       const dec31Dow = new Date(Date.UTC(year, 11, 31)).getUTCDay();
@@ -239,6 +241,39 @@
         columns.push({ weekIndex: col + 1, weekNum, days });
       }
       return columns;
+    }
+
+    function captureScrollPositions() {
+      document.querySelectorAll('.year-scroll[data-scroll-key]').forEach(el => {
+        const key = el.getAttribute('data-scroll-key');
+        scrollPositions[key] = el.scrollLeft;
+      });
+    }
+
+    function restoreScrollPositions() {
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.year-scroll[data-scroll-key]').forEach(el => {
+          const key = el.getAttribute('data-scroll-key');
+          if (Object.prototype.hasOwnProperty.call(scrollPositions, key)) {
+            el.scrollLeft = scrollPositions[key];
+          } else if (!initializedScrollKeys.has(key)) {
+            const weekIdx = Number(el.getAttribute('data-current-week') || 1);
+            const colStep = 13; // 10px ячейка + 3px gap
+            const target = Math.max(0, (weekIdx - 4) * colStep);
+            el.scrollLeft = target;
+            scrollPositions[key] = target;
+            initializedScrollKeys.add(key);
+          }
+        });
+      });
+    }
+
+    function handleGridScroll(el) {
+      const key = el.getAttribute('data-scroll-key');
+      if (key) {
+        scrollPositions[key] = el.scrollLeft;
+        initializedScrollKeys.add(key);
+      }
     }
 
     const storage = {
@@ -333,6 +368,8 @@
           const keyToDelete = items[arg1] ? arg1 : Object.keys(items).find(k => items[k]?.name?.toLowerCase() === arg1.toLowerCase());
           if (keyToDelete) {
             delete items[keyToDelete];
+            delete scrollPositions[`habit:${keyToDelete}`];
+            delete scrollPositions[`task:${keyToDelete}`];
             await storage.removeItem(keyToDelete);
             tg?.showAlert?.(`Удалено: ${keyToDelete}`);
           }
@@ -414,6 +451,8 @@
 
       const doDelete = async () => {
         delete items[key];
+        delete scrollPositions[`habit:${key}`];
+        delete scrollPositions[`task:${key}`];
         await storage.removeItem(key);
         render();
       };
@@ -428,13 +467,13 @@
 
     function escapeHtml(str) {
       return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
 
-    function buildYearBoardHtml(columns, currentWeekIdx, renderCellHtml) {
+    function buildYearBoardHtml(scrollKey, columns, currentWeekIdx, renderCellHtml) {
       const weekdaysHtml = WEEKDAYS.map(ch => `<div class="weekday-label">${ch}</div>`).join('');
 
       let dotsHtml = '';
@@ -449,7 +488,7 @@
       });
 
       return `
-        <div class="year-scroll">
+        <div class="year-scroll" data-scroll-key="${escapeHtml(scrollKey)}" data-current-week="${currentWeekIdx}" onscroll="handleGridScroll(this)">
           <div class="year-board">
             <div class="weekday-col">${weekdaysHtml}</div>
             <div class="year-grid">${dotsHtml}</div>
@@ -460,6 +499,8 @@
     }
 
     function render() {
+      captureScrollPositions();
+
       const tasksEl = document.getElementById('tasks-container');
       const habitsEl = document.getElementById('habits-container');
       tasksEl.innerHTML = '';
@@ -488,7 +529,7 @@
           const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
 
-          const boardHtml = buildYearBoardHtml(yearColumns, currentWeekIdx, (cell) => {
+          const boardHtml = buildYearBoardHtml(`task:${key}`, yearColumns, currentWeekIdx, (cell) => {
             if (!cell.dateStr) {
               return `<div class="grid-dot empty-slot"></div>`;
             }
@@ -518,7 +559,7 @@
           const streak = calcStreak(completed, currentNow);
           const color = item.color || '#38bdf8';
 
-          const boardHtml = buildYearBoardHtml(yearColumns, currentWeekIdx, (cell) => {
+          const boardHtml = buildYearBoardHtml(`habit:${key}`, yearColumns, currentWeekIdx, (cell) => {
             if (!cell.dateStr) {
               return `<div class="grid-dot habit-dot empty-slot"></div>`;
             }
@@ -546,6 +587,8 @@
           habitsEl.appendChild(card);
         }
       });
+
+      restoreScrollPositions();
     }
 
     function setType(type) {
