@@ -85,10 +85,10 @@
       background: #2c2c2e;
       color: var(--text-main);
     }
-    #tab-tasks-active.active {
+    .seg-btn[data-filter="active"].active {
       color: #f97316;
     }
-    #tab-tasks-done.active {
+    .seg-btn[data-filter="done"].active {
       color: #4ade80;
     }
     .seg-divider {
@@ -123,10 +123,47 @@
     }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
     .title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    /* Выпадающее меню у кнопки ••• */
+    .menu-wrap { position: relative; flex-shrink: 0; }
     .more-btn {
       width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e;
       color: var(--text-muted); border: none; font-size: 12px; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
     }
+    .more-btn:hover { color: #ffffff; }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 148px;
+      background: #242427;
+      border: 1px solid #3a3a3e;
+      border-radius: 12px;
+      padding: 4px;
+      z-index: 50;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+    .dropdown-menu.open { display: block; }
+    .dropdown-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dropdown-item:hover { background: #323236; }
+    .dropdown-item.danger { color: #f87171; }
+
     .item-name { font-size: 15px; font-weight: 500; }
     .meta-row {
       display: flex;
@@ -266,7 +303,10 @@
     .modal-content {
       background: var(--card-bg); padding: 20px; border-radius: 16px; width: 100%; max-width: 360px;
     }
+    .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; display: none; }
+    .modal-title.visible { display: block; }
     .type-switch { display: flex; gap: 8px; margin-bottom: 14px; background: #121214; padding: 4px; border-radius: 10px; }
+    .type-switch.hidden { display: none; }
     .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
     .type-btn.active { background: #2c2c2e; color: #fff; }
     .modal-content input {
@@ -274,6 +314,7 @@
       background: #121214; color: #fff; font-size: 15px; margin-bottom: 14px; outline: none;
     }
     .colors { display: flex; gap: 10px; margin-bottom: 18px; }
+    .colors.hidden { display: none; }
     .color-opt { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
     .color-opt.selected { border-color: #fff; transform: scale(1.1); }
     .modal-btns { display: flex; gap: 10px; }
@@ -296,14 +337,14 @@
   <div class="section-header">
     <div class="section-title">Дела (интервал 1 день)</div>
     <div class="seg-switch" role="tablist" aria-label="Фильтр дел">
-      <button type="button" class="seg-btn active" id="tab-tasks-active" onclick="setTaskFilter('active')" title="Активные" aria-label="Активные">
+      <button type="button" class="seg-btn active" data-filter="active" id="tab-tasks-active" onclick="setTaskFilter('active')" title="Активные" aria-label="Активные">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
           <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
         </svg>
       </button>
       <span class="seg-divider" aria-hidden="true"></span>
-      <button type="button" class="seg-btn" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные" aria-label="Выполненные">
+      <button type="button" class="seg-btn" data-filter="done" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные" aria-label="Выполненные">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -313,20 +354,38 @@
   </div>
   <div id="tasks-container"></div>
 
-  <div class="section-title">Привычки</div>
+  <div class="section-header">
+    <div class="section-title">Привычки</div>
+    <div class="seg-switch" role="tablist" aria-label="Фильтр привычек">
+      <button type="button" class="seg-btn active" data-filter="active" id="tab-habits-active" onclick="setHabitFilter('active')" title="Активные" aria-label="Активные">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
+        </svg>
+      </button>
+      <span class="seg-divider" aria-hidden="true"></span>
+      <button type="button" class="seg-btn" data-filter="done" id="tab-habits-done" onclick="setHabitFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="seg-count" id="done-habits-count">0</span>
+      </button>
+    </div>
+  </div>
   <div id="habits-container"></div>
 
-  <div class="modal" id="modal">
+  <div class="modal" id="modal" onclick="handleModalBackdropClick(event)">
     <div class="modal-content">
-      <div class="type-switch">
+      <div class="modal-title" id="modal-title">Переименовать</div>
+      <div class="type-switch" id="type-switch">
         <button class="type-btn active" id="btn-type-task" onclick="setType('task')">Дело</button>
         <button class="type-btn" id="btn-type-habit" onclick="setType('habit')">Привычка</button>
       </div>
-      <input type="text" id="item-input" placeholder="Название...">
+      <input type="text" id="item-input" placeholder="Название..." onkeydown="handleModalInputKeydown(event)">
       <div class="colors" id="color-picker"></div>
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal()">Отмена</button>
-        <button class="btn-save" onclick="createItemFromModal()">Создать</button>
+        <button class="btn-save" id="btn-modal-submit" onclick="submitModal()">Создать</button>
       </div>
     </div>
   </div>
@@ -338,6 +397,9 @@
     let selectedColor = COLORS[0];
     let selectedType = 'task';
     let taskFilter = 'active';
+    let habitFilter = 'active';
+    let editingKey = null;
+    let openMenuKey = null;
     let items = {};
     let selectedYears = {};
     let appStarted = false;
@@ -400,6 +462,28 @@
       taskFilter = filter;
       render();
     }
+
+    function setHabitFilter(filter) {
+      if (habitFilter === filter) return;
+      habitFilter = filter;
+      render();
+    }
+
+    function toggleItemMenu(event, key) {
+      event.stopPropagation();
+      openMenuKey = openMenuKey === key ? null : key;
+      render();
+    }
+
+    function closeAllMenus() {
+      if (!openMenuKey) return;
+      openMenuKey = null;
+      document.querySelectorAll('.dropdown-menu.open').forEach(el => el.classList.remove('open'));
+    }
+
+    document.addEventListener('click', () => {
+      closeAllMenus();
+    });
 
     function changeItemYear(key, delta) {
       const currentYear = getOmskYear(Date.now());
@@ -563,6 +647,18 @@
       render();
     }
 
+    async function renameItem(key, newName) {
+      const item = items[key];
+      if (!item) return;
+      const trimmed = String(newName ?? '').trim();
+      if (!trimmed || trimmed === item.name) return;
+
+      item.name = trimmed;
+      await storage.setItem(key, JSON.stringify(item));
+      tg?.HapticFeedback?.notificationOccurred('success');
+      render();
+    }
+
     function calcStreak(completed, nowMs) {
       const set = new Set(Array.isArray(completed) ? completed : []);
       let dayIdx = omskDayIndex(nowMs);
@@ -613,6 +709,7 @@
     }
 
     async function deleteItem(key) {
+      openMenuKey = null;
       const current = items[key];
       if (!current) return;
 
@@ -639,6 +736,19 @@
         .replace(/</g, '<')
         .replace(/>/g, '>')
         .replace(/"/g, '"');
+    }
+
+    function buildMoreMenuHtml(key) {
+      const isOpen = openMenuKey === key;
+      return `
+        <div class="menu-wrap" onclick="event.stopPropagation()">
+          <button type="button" class="more-btn" onclick="toggleItemMenu(event, '${key}')" aria-label="Меню">•••</button>
+          <div class="dropdown-menu${isOpen ? ' open' : ''}" role="menu">
+            <button type="button" class="dropdown-item" role="menuitem" onclick="openRenameModal('${key}')">Переименовать</button>
+            <button type="button" class="dropdown-item danger" role="menuitem" onclick="deleteItem('${key}')">Удалить</button>
+          </div>
+        </div>
+      `;
     }
 
     function buildYearStepHtml(key, selectedYear, minYear) {
@@ -693,14 +803,22 @@
 
       const entries = Object.entries(items).filter(([, item]) => Boolean(item));
       const doneTasksCount = entries.filter(([, item]) => item.type === 'task' && Boolean(item.completedAt)).length;
+      const doneHabitsCount = entries.filter(([, item]) => item.type === 'habit' && Array.isArray(item.completed) && item.completed.includes(currentTodayStr)).length;
 
       document.getElementById('tab-tasks-active').classList.toggle('active', taskFilter === 'active');
       document.getElementById('tab-tasks-done').classList.toggle('active', taskFilter === 'done');
-      const countEl = document.getElementById('done-tasks-count');
-      countEl.textContent = String(doneTasksCount);
-      countEl.classList.toggle('has-done', doneTasksCount > 0);
+      const taskCountEl = document.getElementById('done-tasks-count');
+      taskCountEl.textContent = String(doneTasksCount);
+      taskCountEl.classList.toggle('has-done', doneTasksCount > 0);
+
+      document.getElementById('tab-habits-active').classList.toggle('active', habitFilter === 'active');
+      document.getElementById('tab-habits-done').classList.toggle('active', habitFilter === 'done');
+      const habitCountEl = document.getElementById('done-habits-count');
+      habitCountEl.textContent = String(doneHabitsCount);
+      habitCountEl.classList.toggle('has-done', doneHabitsCount > 0);
 
       let renderedTasksCount = 0;
+      let renderedHabitsCount = 0;
 
       entries.forEach(([key, item]) => {
         const selectedYear = Math.max(currentYear, selectedYears[key] || currentYear);
@@ -713,6 +831,7 @@
           : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
 
         const stepHtml = buildYearStepHtml(key, selectedYear, currentYear);
+        const menuHtml = buildMoreMenuHtml(key);
 
         if (item.type === 'task') {
           const isDone = Boolean(item.completedAt);
@@ -743,7 +862,7 @@
           card.innerHTML = `
             <div class="card-header">
               <div class="title-group">
-                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
+                ${menuHtml}
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
                   <div class="meta-row">
@@ -758,11 +877,15 @@
           `;
           tasksEl.appendChild(card);
         } else {
+          const completed = Array.isArray(item.completed) ? item.completed : [];
+          const isDoneToday = completed.includes(currentTodayStr);
+          if (habitFilter === 'active' && isDoneToday) return;
+          if (habitFilter === 'done' && !isDoneToday) return;
+
+          renderedHabitsCount++;
           const card = document.createElement('div');
           card.className = 'card';
 
-          const completed = Array.isArray(item.completed) ? item.completed : [];
-          const isDoneToday = completed.includes(currentTodayStr);
           const completedSet = new Set(completed);
           const streak = calcStreak(completed, currentNow);
           const color = item.color || '#38bdf8';
@@ -780,7 +903,7 @@
           card.innerHTML = `
             <div class="card-header">
               <div class="title-group">
-                <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
+                ${menuHtml}
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
                   <div class="meta-row">
@@ -791,7 +914,7 @@
               </div>
               <div class="actions">
                 ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
-                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${color}; color: #0f0f11;` : ''}">✓</button>
+                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${color}; color: #0f0f11;` : ''}" title="${isDoneToday ? 'Снять отметку за сегодня' : 'Отметить за сегодня'}">✓</button>
               </div>
             </div>
             ${boardHtml}
@@ -807,6 +930,13 @@
         tasksEl.appendChild(empty);
       }
 
+      if (renderedHabitsCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = habitFilter === 'active' ? 'Нет невыполненных на сегодня привычек' : 'Сегодня привычки ещё не выполнены';
+        habitsEl.appendChild(empty);
+      }
+
       restoreScrollPositions();
     }
 
@@ -818,18 +948,65 @@
     }
 
     function openModal() {
-      document.getElementById('item-input').value = '';
+      editingKey = null;
+      const input = document.getElementById('item-input');
+      input.value = '';
+      document.getElementById('modal-title').classList.remove('visible');
+      document.getElementById('type-switch').classList.remove('hidden');
+      document.getElementById('color-picker').classList.remove('hidden');
+      document.getElementById('btn-modal-submit').textContent = 'Создать';
       setType('task');
       document.getElementById('modal').classList.add('open');
+      setTimeout(() => input.focus(), 50);
     }
 
-    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+    function openRenameModal(key) {
+      openMenuKey = null;
+      const item = items[key];
+      if (!item) return;
 
-    async function createItemFromModal() {
+      editingKey = key;
+      const input = document.getElementById('item-input');
+      input.value = item.name || '';
+      document.getElementById('modal-title').textContent = item.type === 'task' ? 'Переименовать дело' : 'Переименовать привычку';
+      document.getElementById('modal-title').classList.add('visible');
+      document.getElementById('type-switch').classList.add('hidden');
+      document.getElementById('color-picker').classList.add('hidden');
+      document.getElementById('btn-modal-submit').textContent = 'Сохранить';
+      document.getElementById('modal').classList.add('open');
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+    }
+
+    function closeModal() {
+      editingKey = null;
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    function handleModalBackdropClick(event) {
+      if (event.target.id === 'modal') closeModal();
+    }
+
+    function handleModalInputKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submitModal();
+      } else if (event.key === 'Escape') {
+        closeModal();
+      }
+    }
+
+    async function submitModal() {
       const name = document.getElementById('item-input').value.trim();
       if (!name) return;
-      await addNewItem(selectedType, name, selectedColor);
-      closeModal();
+
+      if (editingKey) {
+        const key = editingKey;
+        closeModal();
+        await renameItem(key, name);
+      } else {
+        closeModal();
+        await addNewItem(selectedType, name, selectedColor);
+      }
     }
 
     const picker = document.getElementById('color-picker');
