@@ -39,20 +39,28 @@
       margin-bottom: 12px; border: 1px solid #2c2c2e;
     }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .title-group { display: flex; align-items: center; gap: 10px; }
+    .title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .more-btn {
       width: 26px; height: 26px; border-radius: 50%; background: #2c2c2e;
-      color: var(--text-muted); border: none; font-size: 12px; cursor: pointer;
+      color: var(--text-muted); border: none; font-size: 12px; cursor: pointer; flex-shrink: 0;
     }
     .item-name { font-size: 15px; font-weight: 500; }
     .item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .streak-badge {
+      width: 32px; height: 32px; border-radius: 50%; background: #2c2c2e;
+      color: var(--text-muted); font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+    }
 
     .check-btn {
       width: 32px; height: 32px; border-radius: 50%; border: none;
       background: #2c2c2e; color: var(--text-muted); font-size: 16px;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
+      flex-shrink: 0; transition: transform 0.1s;
     }
+    .check-btn:active { transform: scale(0.9); }
 
     /* Сетка привычки (7 рядов, 20 колонок) */
     .habit-grid {
@@ -60,8 +68,9 @@
       grid-template-rows: repeat(7, 1fr);
       grid-auto-flow: column;
       gap: 4px;
+      overflow-x: auto;
     }
-    .habit-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; }
+    .habit-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; cursor: pointer; transition: background-color 0.2s; }
 
     /* Горизонтальная сетка дела (1 шаг = 1 день по Омску) */
     .task-grid {
@@ -92,7 +101,7 @@
     }
     .colors { display: flex; gap: 10px; margin-bottom: 18px; }
     .color-opt { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
-    .color-opt.selected { border-color: #fff; }
+    .color-opt.selected { border-color: #fff; transform: scale(1.1); }
     .modal-btns { display: flex; gap: 10px; }
     .modal-btns button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; }
     .btn-cancel { background: #2c2c2e; color: #fff; }
@@ -137,24 +146,27 @@
 
     const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6 (Asia/Omsk)
     const DAY_MS = 24 * 60 * 60 * 1000;
+    const DAYS_COUNT = 140;
 
-    // Возвращает номер дня (целое число суток с эпохи) по времени Омска
     function omskDayIndex(timestampMs) {
       return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS);
     }
 
-    // Возвращает YYYY-MM-DD по времени Омска
     function omskDateStr(timestampMs) {
       const shifted = new Date(timestampMs + OMSK_OFFSET_MS);
       return shifted.toISOString().split('T')[0];
     }
 
-    const dates = [];
-    const nowMs = Date.now();
-    for (let i = 139; i >= 0; i--) {
-      dates.push(omskDateStr(nowMs - i * DAY_MS));
+    function buildDates(nowMs) {
+      const list = [];
+      for (let i = DAYS_COUNT - 1; i >= 0; i--) {
+        list.push(omskDateStr(nowMs - i * DAY_MS));
+      }
+      return list;
     }
-    const todayStr = omskDateStr(nowMs);
+
+    let dates = buildDates(Date.now());
+    let todayStr = dates[dates.length - 1];
 
     const storage = {
       getKeys: () => new Promise(resolve => {
@@ -218,7 +230,6 @@
       setInterval(render, 30000);
     };
 
-    // Фоллбэк на случай открытия вне Telegram
     setTimeout(() => { if (!appStarted) window.initTelegramApp(); }, 1000);
 
     function decodeBase64Url(str) {
@@ -275,25 +286,50 @@
       render();
     }
 
+    function calcStreak(completed, nowMs) {
+      const set = new Set(Array.isArray(completed) ? completed : []);
+      let dayIdx = omskDayIndex(nowMs);
+      if (!set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) {
+        dayIdx -= 1;
+      }
+      let streak = 0;
+      while (set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) {
+        streak++;
+        dayIdx -= 1;
+      }
+      return streak;
+    }
+
+    async function toggleHabitDate(key, dateStr) {
+      const item = items[key];
+      if (!item || item.type !== 'habit') return;
+
+      item.completed = Array.isArray(item.completed) ? item.completed : [];
+      const idx = item.completed.indexOf(dateStr);
+      if (idx > -1) {
+        item.completed.splice(idx, 1);
+      } else {
+        item.completed.push(dateStr);
+        tg?.HapticFeedback?.notificationOccurred('success');
+      }
+      await storage.setItem(key, JSON.stringify(item));
+      render();
+    }
+
     async function toggleItem(key) {
       const item = items[key];
       if (!item) return;
 
       if (item.type === 'habit') {
-        item.completed = Array.isArray(item.completed) ? item.completed : [];
-        const idx = item.completed.indexOf(todayStr);
-        if (idx > -1) item.completed.splice(idx, 1);
-        else {
-          item.completed.push(todayStr);
-          tg?.HapticFeedback?.notificationOccurred('success');
-        }
+        await toggleHabitDate(key, omskDateStr(Date.now()));
+        return;
+      }
+
+      if (item.completedAt) {
+        item.completedAt = null;
       } else {
-        if (item.completedAt) {
-          item.completedAt = null;
-        } else {
-          item.completedAt = Date.now();
-          tg?.HapticFeedback?.notificationOccurred('success');
-        }
+        item.completedAt = Date.now();
+        tg?.HapticFeedback?.notificationOccurred('success');
       }
       await storage.setItem(key, JSON.stringify(item));
       render();
@@ -332,7 +368,8 @@
       habitsEl.innerHTML = '';
 
       const currentNow = Date.now();
-      const currentTodayStr = omskDateStr(currentNow);
+      dates = buildDates(currentNow);
+      todayStr = dates[dates.length - 1];
 
       Object.entries(items).forEach(([key, item]) => {
         if (!item) return;
@@ -344,7 +381,7 @@
           const endTime = item.completedAt || currentNow;
           const startDay = omskDayIndex(createdAt);
           const endDay = Math.max(startDay, omskDayIndex(endTime));
-          const daysPassed = endDay - startDay; // 0 в день создания, 1 на следующий день по Омску
+          const daysPassed = endDay - startDay;
           const intervals = daysPassed + 1;
           const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
@@ -371,13 +408,17 @@
           tasksEl.appendChild(card);
         } else {
           const completed = Array.isArray(item.completed) ? item.completed : [];
-          const isDoneToday = completed.includes(currentTodayStr);
+          const isDoneToday = completed.includes(todayStr);
           const completedSet = new Set(completed);
+          const streak = calcStreak(completed, currentNow);
+          const color = item.color || '#38bdf8';
 
           let dotsHtml = '';
           dates.forEach(d => {
             const active = completedSet.has(d);
-            dotsHtml += `<div class="habit-dot" style="background-color: ${active ? item.color : item.color + '22'};"></div>`;
+            const isTodayDot = d === todayStr;
+            const ring = isTodayDot ? 'box-shadow: inset 0 0 0 1.5px #ffffff;' : '';
+            dotsHtml += `<div class="habit-dot" title="${d}" onclick="toggleHabitDate('${key}', '${d}')" style="background-color: ${active ? color : color + '22'}; ${ring}"></div>`;
           });
 
           card.innerHTML = `
@@ -389,7 +430,10 @@
                   <div class="item-meta">Ключ: ${key}</div>
                 </div>
               </div>
-              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${item.color}; color: #0f0f11;` : ''}">✓</button>
+              <div class="actions">
+                ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
+                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${color}; color: #0f0f11;` : ''}">✓</button>
+              </div>
             </div>
             <div class="habit-grid">${dotsHtml}</div>
           `;
