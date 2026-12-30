@@ -43,6 +43,80 @@
 
     .section-title { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 18px 0 10px; }
 
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 10px;
+    }
+    .section-header .section-title {
+      margin: 0;
+      min-width: 0;
+    }
+    .seg-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: #121214;
+      border: 1px solid #2c2c2e;
+      flex-shrink: 0;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .seg-btn.active {
+      background: #2c2c2e;
+      color: var(--text-main);
+    }
+    #tab-tasks-active.active {
+      color: #f97316;
+    }
+    #tab-tasks-done.active {
+      color: #4ade80;
+    }
+    .seg-divider {
+      width: 1px;
+      height: 14px;
+      background: #2c2c2e;
+      flex-shrink: 0;
+    }
+    .seg-count {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .seg-count.has-done {
+      color: #4ade80;
+    }
+
+    .empty-state {
+      background: var(--card-bg);
+      border: 1px dashed #2c2c2e;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     .card {
       background-color: var(--card-bg); border-radius: 16px; padding: 14px;
       margin-bottom: 12px; border: 1px solid #2c2c2e;
@@ -219,7 +293,24 @@
     </button>
   </header>
 
-  <div class="section-title">Дела (интервал 1 день)</div>
+  <div class="section-header">
+    <div class="section-title">Дела (интервал 1 день)</div>
+    <div class="seg-switch" role="tablist" aria-label="Фильтр дел">
+      <button type="button" class="seg-btn active" id="tab-tasks-active" onclick="setTaskFilter('active')" title="Активные" aria-label="Активные">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
+        </svg>
+      </button>
+      <span class="seg-divider" aria-hidden="true"></span>
+      <button type="button" class="seg-btn" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные" aria-label="Выполненные">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="seg-count" id="done-tasks-count">0</span>
+      </button>
+    </div>
+  </div>
   <div id="tasks-container"></div>
 
   <div class="section-title">Привычки</div>
@@ -246,6 +337,7 @@
     const WEEKDAYS = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
     let selectedColor = COLORS[0];
     let selectedType = 'task';
+    let taskFilter = 'active';
     let items = {};
     let selectedYears = {};
     let appStarted = false;
@@ -301,6 +393,12 @@
         columns.push({ weekIndex: col + 1, weekNum, days });
       }
       return columns;
+    }
+
+    function setTaskFilter(filter) {
+      if (taskFilter === filter) return;
+      taskFilter = filter;
+      render();
     }
 
     function changeItemYear(key, delta) {
@@ -593,8 +691,18 @@
       const currentTodayStr = omskDateStr(currentNow);
       const currentDayIdx = omskDayIndex(currentNow);
 
-      Object.entries(items).forEach(([key, item]) => {
-        if (!item) return;
+      const entries = Object.entries(items).filter(([, item]) => Boolean(item));
+      const doneTasksCount = entries.filter(([, item]) => item.type === 'task' && Boolean(item.completedAt)).length;
+
+      document.getElementById('tab-tasks-active').classList.toggle('active', taskFilter === 'active');
+      document.getElementById('tab-tasks-done').classList.toggle('active', taskFilter === 'done');
+      const countEl = document.getElementById('done-tasks-count');
+      countEl.textContent = String(doneTasksCount);
+      countEl.classList.toggle('has-done', doneTasksCount > 0);
+
+      let renderedTasksCount = 0;
+
+      entries.forEach(([key, item]) => {
         const selectedYear = Math.max(currentYear, selectedYears[key] || currentYear);
         selectedYears[key] = selectedYear;
         const yearColumns = buildOmskYearColumns(selectedYear);
@@ -605,16 +713,21 @@
           : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
 
         const stepHtml = buildYearStepHtml(key, selectedYear, currentYear);
-        const card = document.createElement('div');
-        card.className = 'card';
 
         if (item.type === 'task') {
+          const isDone = Boolean(item.completedAt);
+          if (taskFilter === 'active' && isDone) return;
+          if (taskFilter === 'done' && !isDone) return;
+
+          renderedTasksCount++;
+          const card = document.createElement('div');
+          card.className = 'card';
+
           const createdAt = item.createdAt || currentNow;
           const endTime = item.completedAt || currentNow;
           const startDay = omskDayIndex(createdAt);
           const endDay = Math.max(startDay, omskDayIndex(endTime));
           const daysCount = endDay - startDay + 1;
-          const isDone = Boolean(item.completedAt);
           const dotColor = isDone ? '#4ade80' : '#ef4444';
 
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
@@ -639,12 +752,15 @@
                   </div>
                 </div>
               </div>
-              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
+              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}" title="${isDone ? 'Вернуть в активные' : 'Выполнить'}">✓</button>
             </div>
             ${boardHtml}
           `;
           tasksEl.appendChild(card);
         } else {
+          const card = document.createElement('div');
+          card.className = 'card';
+
           const completed = Array.isArray(item.completed) ? item.completed : [];
           const isDoneToday = completed.includes(currentTodayStr);
           const completedSet = new Set(completed);
@@ -683,6 +799,13 @@
           habitsEl.appendChild(card);
         }
       });
+
+      if (renderedTasksCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = taskFilter === 'active' ? 'Нет активных дел' : 'Выполненных дел пока нет';
+        tasksEl.appendChild(empty);
+      }
 
       restoreScrollPositions();
     }
