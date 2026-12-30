@@ -54,43 +54,32 @@
       color: var(--text-muted); border: none; font-size: 12px; cursor: pointer; flex-shrink: 0;
     }
     .item-name { font-size: 15px; font-weight: 500; }
-    .item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-
-    .year-controls {
+    .meta-row {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
+      gap: 8px;
+      margin-top: 2px;
     }
+    .item-meta { font-size: 11px; color: var(--text-muted); }
+
     .year-step-group {
       display: inline-flex;
       align-items: center;
       gap: 4px;
     }
     .year-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
       border: 1px solid #3a3a3c;
       background: #2c2c2e;
       color: #ffffff;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-    }
-    .year-select {
-      height: 24px;
-      padding: 0 6px;
-      border-radius: 7px;
-      border: 1px solid #3a3a3c;
-      background: #121214;
-      color: #ffffff;
-      font-size: 11px;
-      outline: none;
       cursor: pointer;
     }
 
@@ -309,34 +298,11 @@
       return columns;
     }
 
-    function getYearOptions(item, currentYear) {
-      const years = new Set([2026, 2027, currentYear - 1, currentYear, currentYear + 1]);
-      if (item?.type === 'habit' && Array.isArray(item.completed)) {
-        item.completed.forEach(d => {
-          const y = Number(String(d).slice(0, 4));
-          if (y) years.add(y);
-        });
-      }
-      if (item?.type === 'task') {
-        if (item.createdAt) years.add(getOmskYear(item.createdAt));
-        if (item.completedAt) years.add(getOmskYear(item.completedAt));
-      }
-      return Array.from(years).sort((a, b) => a - b);
-    }
-
     function changeItemYear(key, delta) {
       const currentYear = getOmskYear(Date.now());
       const cur = selectedYears[key] || currentYear;
       selectedYears[key] = cur + delta;
       render();
-    }
-
-    function setItemYear(key, yearStr) {
-      const y = Number(yearStr);
-      if (!Number.isNaN(y)) {
-        selectedYears[key] = y;
-        render();
-      }
     }
 
     function captureScrollPositions() {
@@ -572,21 +538,12 @@
         .replace(/"/g, '"');
     }
 
-    function buildYearControlsHtml(key, item, selectedYear, currentYear) {
-      const options = getYearOptions(item, currentYear)
-        .map(y => `<option value="${y}"${y === selectedYear ? ' selected' : ''}>${y}</option>`)
-        .join('');
-
+    function buildYearStepHtml(key) {
       return `
-        <div class="year-controls">
-          <div class="year-step-group">
-            <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год">‹</button>
-            <button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)" title="Следующий год">›</button>
-          </div>
-          <select class="year-select" onchange="setItemYear('${key}', this.value)" aria-label="Выбор года">
-            ${options}
-          </select>
-        </div>
+        <span class="year-step-group">
+          <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год">‹</button>
+          <button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)" title="Следующий год">›</button>
+        </span>
       `;
     }
 
@@ -640,7 +597,7 @@
           ? (currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length)
           : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
 
-        const controlsHtml = buildYearControlsHtml(key, item, selectedYear, currentYear);
+        const stepHtml = buildYearStepHtml(key);
         const card = document.createElement('div');
         card.className = 'card';
 
@@ -669,8 +626,10 @@
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</div>
-                  ${controlsHtml}
+                  <div class="meta-row">
+                    <span class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</span>
+                    ${stepHtml}
+                  </div>
                 </div>
               </div>
               <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}">✓</button>
@@ -701,8 +660,10 @@
                 <button class="more-btn" onclick="deleteItem('${key}')">•••</button>
                 <div>
                   <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="item-meta">${selectedYear}</div>
-                  ${controlsHtml}
+                  <div class="meta-row">
+                    <span class="item-meta">${selectedYear}</span>
+                    ${stepHtml}
+                  </div>
                 </div>
               </div>
               <div class="actions">
