@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.1</title>
+  <title>Трекер Красивый v2.2</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -35,33 +35,31 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 18px;
       width: 100%;
     }
     .header-left {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
       gap: 8px;
       min-width: 0;
       flex: 1;
-      overflow: hidden;
     }
     .logo {
-      font-size: clamp(19px, 5.2vw, 27px);
+      font-size: clamp(24px, 7.2vw, 33px);
       font-weight: 700;
       letter-spacing: -0.6px;
+      line-height: 1.05;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
     }
     .logo span { color: #f97316; }
 
     .screen-switch {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
       padding: 3px;
       border-radius: 11px;
       background: #121214;
@@ -72,9 +70,9 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 6px 9px;
+      padding: 6px 12px;
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
@@ -226,9 +224,7 @@
       position: relative;
       transition: opacity 0.15s;
     }
-    .reminder-card.disabled {
-      opacity: 0.5;
-    }
+    .reminder-card.disabled { opacity: 0.5; }
     .reminder-toggle {
       width: 34px;
       height: 34px;
@@ -366,7 +362,6 @@
     </button>
   </header>
 
-  <!-- Экран 1: Дела и привычки -->
   <section class="screen active" id="screen-tracker">
     <div class="section-header">
       <div class="section-title">Дела (интервал 1 день)</div>
@@ -409,7 +404,6 @@
     <div id="habits-container"></div>
   </section>
 
-  <!-- Экран 2: Напоминалки -->
   <section class="screen" id="screen-reminders">
     <div class="section-header">
       <div class="section-title">Напоминалки (Asia/Omsk)</div>
@@ -417,7 +411,6 @@
     <div id="reminders-container"></div>
   </section>
 
-  <!-- Модальное окно трекера (создание / переименование) -->
   <div class="modal" id="modal" onclick="handleModalBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title" id="modal-title">Переименовать</div>
@@ -434,7 +427,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно напоминалки (создание / редактирование) -->
   <div class="modal" id="reminder-modal" onclick="handleReminderBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title visible" id="reminder-modal-title">Новая напоминалка</div>
@@ -476,8 +468,7 @@
   </div>
 
   <script>
-    // Опционально: вставьте URL вашего Google Apps Script Web App для синхронизации напоминалок
-    const GAS_REMINDERS_URL = '';
+    const GAS_REMINDERS_URL = "https://script.google.com/macros/s/AKfycbwqpH7azDURi71kH_xuLUgNo00GQrjB8mn88pLS9EcNB6AFDCzqp6gduNwkAxHc2zZw/exec";
 
     let tg = null;
     const COLORS = ['#38bdf8', '#a855f7', '#f87171', '#4ade80', '#fbbf24'];
@@ -504,21 +495,12 @@
     const scrollPositions = {};
     const initializedScrollKeys = new Set();
 
-    const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000; // UTC+6 (Asia/Omsk)
+    const OMSK_OFFSET_MS = 6 * 60 * 60 * 1000;
     const DAY_MS = 24 * 60 * 60 * 1000;
 
-    function omskDayIndex(timestampMs) {
-      return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS);
-    }
-
-    function omskDateStr(timestampMs) {
-      const shifted = new Date(timestampMs + OMSK_OFFSET_MS);
-      return shifted.toISOString().split('T')[0];
-    }
-
-    function getOmskYear(timestampMs) {
-      return Number(omskDateStr(timestampMs).slice(0, 4));
-    }
+    function omskDayIndex(timestampMs) { return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS); }
+    function omskDateStr(timestampMs) { return new Date(timestampMs + OMSK_OFFSET_MS).toISOString().split('T')[0]; }
+    function getOmskYear(timestampMs) { return Number(omskDateStr(timestampMs).slice(0, 4)); }
 
     function getMsUntilNextOmskMidnight(nowMs) {
       const nextDayIdx = omskDayIndex(nowMs) + 1;
@@ -529,10 +511,7 @@
     function scheduleMidnightReset() {
       if (midnightTimerId) clearTimeout(midnightTimerId);
       const delay = getMsUntilNextOmskMidnight(Date.now());
-      midnightTimerId = setTimeout(() => {
-        render();
-        scheduleMidnightReset();
-      }, delay);
+      midnightTimerId = setTimeout(() => { render(); scheduleMidnightReset(); }, delay);
     }
 
     function getCompletedList(item) {
@@ -552,54 +531,36 @@
     }
 
     function openCreateModal() {
-      if (currentScreen === 'reminders') {
-        openReminderModal();
-      } else {
-        openModal();
-      }
+      if (currentScreen === 'reminders') openReminderModal();
+      else openModal();
     }
 
     function buildOmskYearColumns(year) {
       const jan1UtcMs = Date.UTC(year, 0, 1) - OMSK_OFFSET_MS;
       const dec31UtcMs = Date.UTC(year, 11, 31) - OMSK_OFFSET_MS;
-
       const jan1Dow = new Date(Date.UTC(year, 0, 1)).getUTCDay();
       const leadEmpty = (jan1Dow + 6) % 7;
-
       const dec31Dow = new Date(Date.UTC(year, 11, 31)).getUTCDay();
       const trailEmpty = (7 - dec31Dow) % 7;
 
       const cells = [];
       for (let i = 0; i < leadEmpty; i++) cells.push({ dateStr: null, dayIndex: null });
-
       const totalDays = Math.round((dec31UtcMs - jan1UtcMs) / DAY_MS) + 1;
       for (let i = 0; i < totalDays; i++) {
         const ts = jan1UtcMs + i * DAY_MS;
         cells.push({ dateStr: omskDateStr(ts), dayIndex: omskDayIndex(ts) });
       }
-
       for (let i = 0; i < trailEmpty; i++) cells.push({ dateStr: null, dayIndex: null });
 
       const columns = [];
       for (let col = 0; col < cells.length / 7; col++) {
-        const weekNum = String(col + 1).padStart(2, '0');
-        const days = cells.slice(col * 7, col * 7 + 7);
-        columns.push({ weekIndex: col + 1, weekNum, days });
+        columns.push({ weekIndex: col + 1, weekNum: String(col + 1).padStart(2, '0'), days: cells.slice(col * 7, col * 7 + 7) });
       }
       return columns;
     }
 
-    function setTaskFilter(filter) {
-      if (taskFilter === filter) return;
-      taskFilter = filter;
-      render();
-    }
-
-    function setHabitFilter(filter) {
-      if (habitFilter === filter) return;
-      habitFilter = filter;
-      render();
-    }
+    function setTaskFilter(filter) { if (taskFilter !== filter) { taskFilter = filter; render(); } }
+    function setHabitFilter(filter) { if (habitFilter !== filter) { habitFilter = filter; render(); } }
 
     function toggleItemMenu(event, key) {
       event.stopPropagation();
@@ -612,7 +573,6 @@
       openMenuKey = null;
       document.querySelectorAll('.dropdown-menu.open').forEach(el => el.classList.remove('open'));
     }
-
     document.addEventListener('click', () => closeAllMenus());
 
     function changeItemYear(key, delta) {
@@ -624,8 +584,7 @@
 
     function captureScrollPositions() {
       document.querySelectorAll('.year-scroll[data-scroll-key]').forEach(el => {
-        const key = el.getAttribute('data-scroll-key');
-        scrollPositions[key] = el.scrollLeft;
+        scrollPositions[el.getAttribute('data-scroll-key')] = el.scrollLeft;
       });
     }
 
@@ -637,8 +596,7 @@
             el.scrollLeft = scrollPositions[key];
           } else if (!initializedScrollKeys.has(key)) {
             const weekIdx = Number(el.getAttribute('data-current-week') || 1);
-            const colStep = 19;
-            const target = Math.max(0, (weekIdx - 4) * colStep);
+            const target = Math.max(0, (weekIdx - 4) * 19);
             el.scrollLeft = target;
             scrollPositions[key] = target;
             initializedScrollKeys.add(key);
@@ -649,59 +607,25 @@
 
     function handleGridScroll(el) {
       const key = el.getAttribute('data-scroll-key');
-      if (key) {
-        scrollPositions[key] = el.scrollLeft;
-        initializedScrollKeys.add(key);
-      }
+      if (key) { scrollPositions[key] = el.scrollLeft; initializedScrollKeys.add(key); }
     }
 
     const storage = {
-      getKeys: () => new Promise(resolve => {
-        if (tg?.CloudStorage) {
-          tg.CloudStorage.getKeys((err, keys) => resolve(err ? [] : keys));
-        } else {
-          resolve(Object.keys(localStorage));
-        }
-      }),
+      getKeys: () => new Promise(resolve => tg?.CloudStorage ? tg.CloudStorage.getKeys((e, k) => resolve(e ? [] : k)) : resolve(Object.keys(localStorage))),
       getItems: (keys) => new Promise(resolve => {
         if (!keys.length) return resolve({});
-        if (tg?.CloudStorage) {
-          tg.CloudStorage.getItems(keys, (err, vals) => resolve(err ? {} : vals));
-        } else {
-          const res = {};
-          keys.forEach(k => res[k] = localStorage.getItem(k));
-          resolve(res);
-        }
+        if (tg?.CloudStorage) tg.CloudStorage.getItems(keys, (e, v) => resolve(e ? {} : v));
+        else { const res = {}; keys.forEach(k => res[k] = localStorage.getItem(k)); resolve(res); }
       }),
-      setItem: (key, val) => new Promise(resolve => {
-        if (tg?.CloudStorage) {
-          tg.CloudStorage.setItem(key, val, () => resolve());
-        } else {
-          localStorage.setItem(key, val);
-          resolve();
-        }
-      }),
-      removeItem: (key) => new Promise(resolve => {
-        if (tg?.CloudStorage) {
-          tg.CloudStorage.removeItem(key, () => resolve());
-        } else {
-          localStorage.removeItem(key);
-          resolve();
-        }
-      })
+      setItem: (key, val) => new Promise(resolve => tg?.CloudStorage ? tg.CloudStorage.setItem(key, val, () => resolve()) : (localStorage.setItem(key, val), resolve())),
+      removeItem: (key) => new Promise(resolve => tg?.CloudStorage ? tg.CloudStorage.removeItem(key, () => resolve()) : (localStorage.removeItem(key), resolve()))
     };
 
     window.initTelegramApp = async function() {
       if (appStarted) return;
       appStarted = true;
-
       tg = window.Telegram?.WebApp;
-      if (tg) {
-        tg.ready();
-        tg.expand();
-        tg.setHeaderColor('#0f0f11');
-        tg.setBackgroundColor('#0f0f11');
-      }
+      if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0f0f11'); tg.setBackgroundColor('#0f0f11'); }
 
       const allKeys = await storage.getKeys();
       const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_') || k.startsWith('reminder_'));
@@ -717,9 +641,7 @@
             if (typeof parsed.enabled !== 'boolean') parsed.enabled = true;
             reminders[key] = parsed;
           } else {
-            if (parsed.type === 'task' && !Array.isArray(parsed.completed)) {
-              parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
-            }
+            if (parsed.type === 'task' && !Array.isArray(parsed.completed)) parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
             items[key] = parsed;
           }
         } catch (e) {}
@@ -730,7 +652,6 @@
       scheduleMidnightReset();
       setInterval(render, 30000);
     };
-
     setTimeout(() => { if (!appStarted) window.initTelegramApp(); }, 1000);
 
     function decodeBase64Url(str) {
@@ -744,58 +665,35 @@
 
     async function handleStartParam() {
       const startParam = tg?.initDataUnsafe?.start_param;
-      if (!startParam) return;
-      if (sessionStorage.getItem('last_cmd') === startParam) return;
+      if (!startParam || sessionStorage.getItem('last_cmd') === startParam) return;
       sessionStorage.setItem('last_cmd', startParam);
-
       try {
-        const cmdStr = decodeBase64Url(startParam);
-        const [action, arg1, ...rest] = cmdStr.split(':');
+        const [action, arg1, ...rest] = decodeBase64Url(startParam).split(':');
         const text = rest.join(':');
-
         if (action === 'add' && (arg1 === 'habit' || arg1 === 'task') && text) {
           await addNewItem(arg1, text, COLORS[Math.floor(Math.random() * COLORS.length)]);
-          tg?.showAlert?.(`Добавлено (${arg1 === 'task' ? 'дело' : 'привычка'}): ${text}`);
         } else if (action === 'del' && arg1) {
           const keyToDelete = items[arg1] ? arg1 : Object.keys(items).find(k => items[k]?.name?.toLowerCase() === arg1.toLowerCase());
-          if (keyToDelete) {
-            delete items[keyToDelete];
-            delete selectedYears[keyToDelete];
-            delete scrollPositions[`habit:${keyToDelete}`];
-            delete scrollPositions[`task:${keyToDelete}`];
-            await storage.removeItem(keyToDelete);
-            tg?.showAlert?.(`Удалено: ${keyToDelete}`);
-          }
+          if (keyToDelete) { delete items[keyToDelete]; delete selectedYears[keyToDelete]; await storage.removeItem(keyToDelete); }
         }
-      } catch (e) {
-        console.error('Ошибка разбора команды бота:', e);
-      }
+      } catch (e) {}
     }
 
-    function getNextKey(prefix, dict) {
-      let idx = 1;
-      while (dict[`${prefix}_${idx}`]) idx++;
-      return `${prefix}_${idx}`;
-    }
+    function getNextKey(prefix, dict) { let idx = 1; while (dict[`${prefix}_${idx}`]) idx++; return `${prefix}_${idx}`; }
 
     async function addNewItem(type, name, color) {
       const key = getNextKey(type, items);
       const now = Date.now();
-      const item = type === 'habit'
-        ? { type: 'habit', name, color, createdAt: now, completed: [] }
-        : { type: 'task', name, createdAt: now, completed: [] };
-
-      items[key] = item;
+      items[key] = type === 'habit' ? { type: 'habit', name, color, createdAt: now, completed: [] } : { type: 'task', name, createdAt: now, completed: [] };
       selectedYears[key] = getOmskYear(now);
-      await storage.setItem(key, JSON.stringify(item));
+      await storage.setItem(key, JSON.stringify(items[key]));
       render();
     }
 
     async function renameItem(key, newName) {
       const item = items[key];
-      if (!item) return;
       const trimmed = String(newName ?? '').trim();
-      if (!trimmed || trimmed === item.name) return;
+      if (!item || !trimmed || trimmed === item.name) return;
       item.name = trimmed;
       await storage.setItem(key, JSON.stringify(item));
       tg?.HapticFeedback?.notificationOccurred('success');
@@ -807,10 +705,7 @@
       let dayIdx = omskDayIndex(nowMs);
       if (!set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) dayIdx -= 1;
       let streak = 0;
-      while (set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) {
-        streak++;
-        dayIdx -= 1;
-      }
+      while (set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) { streak++; dayIdx -= 1; }
       return streak;
     }
 
@@ -821,52 +716,30 @@
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
       if (targetDay > todayDayIdx) return;
       if (typeof item.createdAt === 'number' && targetDay < omskDayIndex(item.createdAt)) return;
-
       item.completed = getCompletedList(item);
       const idx = item.completed.indexOf(dateStr);
       if (idx > -1) item.completed.splice(idx, 1);
-      else {
-        item.completed.push(dateStr);
-        tg?.HapticFeedback?.notificationOccurred('success');
-      }
+      else { item.completed.push(dateStr); tg?.HapticFeedback?.notificationOccurred('success'); }
       await storage.setItem(key, JSON.stringify(item));
       render();
     }
 
-    async function toggleItem(key) {
-      const item = items[key];
-      if (!item) return;
-      await toggleItemDate(key, omskDateStr(Date.now()));
-    }
+    async function toggleItem(key) { await toggleItemDate(key, omskDateStr(Date.now())); }
 
     async function deleteItem(key) {
       openMenuKey = null;
       const current = items[key];
       if (!current) return;
-
-      const doDelete = async () => {
-        delete items[key];
-        delete selectedYears[key];
-        delete scrollPositions[`habit:${key}`];
-        delete scrollPositions[`task:${key}`];
-        await storage.removeItem(key);
-        render();
-      };
-
+      const doDelete = async () => { delete items[key]; delete selectedYears[key]; await storage.removeItem(key); render(); };
       const msg = `Удалить «${current.name}»?`;
       if (tg?.showConfirm) tg.showConfirm(msg, ok => { if (ok) doDelete(); });
       else if (confirm(msg)) await doDelete();
     }
 
-    /* Напоминалки */
     function formatReminderSchedule(r) {
       const time = r.time || '07:28';
-      if (r.freq === 'weekly') {
-        const dayLabel = WEEKDAY_NAMES[r.dayOfWeek] || 'Пн';
-        return `1 раз/нед · ${dayLabel} · ${time}`;
-      }
-      const day = Number(r.dayOfMonth) || 1;
-      return `1 раз/мес · ${day} · ${time}`;
+      if (r.freq === 'weekly') return `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'} · ${time}`;
+      return `1 раз/мес · ${Number(r.dayOfMonth) || 1} · ${time}`;
     }
 
     async function syncRemindersToGas() {
@@ -878,12 +751,7 @@
           timezone: 'Asia/Omsk',
           reminders: Object.entries(reminders).map(([key, r]) => ({ key, ...r }))
         };
-        await fetch(GAS_REMINDERS_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        await fetch(GAS_REMINDERS_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       } catch (e) {}
     }
 
@@ -932,52 +800,23 @@
         dayWeekSelect.value = '1';
         timeInput.value = '07:28';
       }
-
       modal.classList.add('open');
       setTimeout(() => nameInput.focus(), 50);
     }
 
-    function closeReminderModal() {
-      editingReminderKey = null;
-      document.getElementById('reminder-modal').classList.remove('open');
-    }
-
-    function handleReminderBackdropClick(event) {
-      if (event.target.id === 'reminder-modal') closeReminderModal();
-    }
-
-    function handleReminderKeydown(event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        submitReminderModal();
-      } else if (event.key === 'Escape') {
-        closeReminderModal();
-      }
-    }
+    function closeReminderModal() { editingReminderKey = null; document.getElementById('reminder-modal').classList.remove('open'); }
+    function handleReminderBackdropClick(e) { if (e.target.id === 'reminder-modal') closeReminderModal(); }
+    function handleReminderKeydown(e) { if (e.key === 'Enter') { e.preventDefault(); submitReminderModal(); } else if (e.key === 'Escape') closeReminderModal(); }
 
     async function submitReminderModal() {
       const name = document.getElementById('reminder-name-input').value.trim();
       if (!name) return;
-
       const time = document.getElementById('reminder-time').value || '07:28';
       const dayOfMonth = Number(document.getElementById('reminder-day-month').value) || 1;
       const dayOfWeek = Number(document.getElementById('reminder-day-week').value);
-
       const key = editingReminderKey || getNextKey('reminder', reminders);
-      const prevEnabled = editingReminderKey && reminders[editingReminderKey]
-        ? (reminders[editingReminderKey].enabled !== false)
-        : true;
-
-      reminders[key] = {
-        name,
-        enabled: prevEnabled,
-        freq: reminderFreq,
-        dayOfMonth,
-        dayOfWeek: Number.isNaN(dayOfWeek) ? 1 : dayOfWeek,
-        time,
-        updatedAt: Date.now()
-      };
-
+      const prevEnabled = editingReminderKey && reminders[editingReminderKey] ? (reminders[editingReminderKey].enabled !== false) : true;
+      reminders[key] = { name, enabled: prevEnabled, freq: reminderFreq, dayOfMonth, dayOfWeek: Number.isNaN(dayOfWeek) ? 1 : dayOfWeek, time, updatedAt: Date.now() };
       closeReminderModal();
       await storage.setItem(key, JSON.stringify(reminders[key]));
       tg?.HapticFeedback?.notificationOccurred('success');
@@ -989,26 +828,13 @@
       openMenuKey = null;
       const r = reminders[key];
       if (!r) return;
-
-      const doDelete = async () => {
-        delete reminders[key];
-        await storage.removeItem(key);
-        render();
-        await syncRemindersToGas();
-      };
-
+      const doDelete = async () => { delete reminders[key]; await storage.removeItem(key); render(); await syncRemindersToGas(); };
       const msg = `Удалить напоминалку «${r.name}»?`;
       if (tg?.showConfirm) tg.showConfirm(msg, ok => { if (ok) doDelete(); });
       else if (confirm(msg)) await doDelete();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     function buildMoreMenuHtml(key, isReminder = false) {
       const isOpen = openMenuKey === key;
@@ -1019,9 +845,7 @@
         <div class="menu-wrap" onclick="event.stopPropagation()">
           <button type="button" class="more-btn" onclick="toggleItemMenu(event, '${key}')" aria-label="Меню">
             <svg width="16" height="6" viewBox="0 0 16 6" fill="none" aria-hidden="true">
-              <circle cx="3" cy="3" r="1.5" fill="currentColor"/>
-              <circle cx="8" cy="3" r="1.5" fill="currentColor"/>
-              <circle cx="13" cy="3" r="1.5" fill="currentColor"/>
+              <circle cx="3" cy="3" r="1.5" fill="currentColor"/><circle cx="8" cy="3" r="1.5" fill="currentColor"/><circle cx="13" cy="3" r="1.5" fill="currentColor"/>
             </svg>
           </button>
           <div class="dropdown-menu${isOpen ? ' open' : ''}" role="menu">
@@ -1034,45 +858,23 @@
 
     function buildYearStepHtml(key, selectedYear, minYear) {
       const prevDisabled = selectedYear <= minYear ? ' disabled' : '';
-      return `
-        <span class="year-step-group">
-          <button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)" title="Предыдущий год"${prevDisabled}>‹</button>
-          <button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)" title="Следующий год">›</button>
-        </span>
-      `;
+      return `<span class="year-step-group"><button type="button" class="year-btn" onclick="changeItemYear('${key}', -1)"${prevDisabled}>‹</button><button type="button" class="year-btn" onclick="changeItemYear('${key}', 1)">›</button></span>`;
     }
 
     function buildYearBoardHtml(scrollKey, columns, currentWeekIdx, currentTodayStr, renderCellHtml) {
       const weekdaysHtml = WEEKDAYS.map(ch => `<div class="weekday-label">${ch}</div>`).join('');
-      let dotsHtml = '';
-      let weeksHtml = '';
-
+      let dotsHtml = '', weeksHtml = '';
       columns.forEach(col => {
-        const weekClass = col.weekIndex >= currentWeekIdx ? 'upcoming' : 'past';
-        weeksHtml += `<div class="week-num ${weekClass}">${col.weekNum}</div>`;
-        col.days.forEach(cell => {
-          dotsHtml += renderCellHtml(cell, col);
-        });
+        weeksHtml += `<div class="week-num ${col.weekIndex >= currentWeekIdx ? 'upcoming' : 'past'}">${col.weekNum}</div>`;
+        col.days.forEach(cell => { dotsHtml += renderCellHtml(cell, col); });
       });
-
-      return `
-        <div class="year-frame">
-          <div class="weekday-col">${weekdaysHtml}</div>
-          <div class="year-scroll" data-scroll-key="${escapeHtml(scrollKey)}" data-current-week="${currentWeekIdx}" onscroll="handleGridScroll(this)">
-            <div class="year-board">
-              <div class="year-grid">${dotsHtml}</div>
-              <div class="week-row">${weeksHtml}</div>
-            </div>
-          </div>
-        </div>
-      `;
+      return `<div class="year-frame"><div class="weekday-col">${weekdaysHtml}</div><div class="year-scroll" data-scroll-key="${escapeHtml(scrollKey)}" data-current-week="${currentWeekIdx}" onscroll="handleGridScroll(this)"><div class="year-board"><div class="year-grid">${dotsHtml}</div><div class="week-row">${weeksHtml}</div></div></div></div>`;
     }
 
     function renderReminders() {
       const container = document.getElementById('reminders-container');
       container.innerHTML = '';
       const entries = Object.entries(reminders).filter(([, r]) => Boolean(r));
-
       if (!entries.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
@@ -1080,14 +882,13 @@
         container.appendChild(empty);
         return;
       }
-
       entries.forEach(([key, r]) => {
         const isEnabled = r.enabled !== false;
         const row = document.createElement('div');
         row.className = `reminder-card${isEnabled ? '' : ' disabled'}`;
         row.innerHTML = `
           ${buildMoreMenuHtml(key, true)}
-          <button type="button" class="reminder-toggle${isEnabled ? ' enabled' : ''}" onclick="toggleReminderEnabled('${key}')" title="${isEnabled ? 'Выключить напоминалку' : 'Включить напоминалку'}" aria-label="${isEnabled ? 'Выключить' : 'Включить'}">${isEnabled ? '✓' : ''}</button>
+          <button type="button" class="reminder-toggle${isEnabled ? ' enabled' : ''}" onclick="toggleReminderEnabled('${key}')" title="${isEnabled ? 'Выключить' : 'Включить'}">${isEnabled ? '✓' : ''}</button>
           <div class="reminder-title">${escapeHtml(r.name)}</div>
           <div class="reminder-schedule">${escapeHtml(formatReminderSchedule(r))}</div>
         `;
@@ -1096,11 +897,7 @@
     }
 
     function render() {
-      if (currentScreen === 'reminders') {
-        renderReminders();
-        return;
-      }
-
+      if (currentScreen === 'reminders') { renderReminders(); return; }
       captureScrollPositions();
 
       const tasksEl = document.getElementById('tasks-container');
@@ -1129,19 +926,14 @@
       habitCountEl.textContent = String(doneHabitsCount);
       habitCountEl.classList.toggle('has-done', doneHabitsCount > 0);
 
-      let renderedTasksCount = 0;
-      let renderedHabitsCount = 0;
+      let renderedTasksCount = 0, renderedHabitsCount = 0;
 
       entries.forEach(([key, item]) => {
         const selectedYear = Math.max(currentYear, selectedYears[key] || currentYear);
         selectedYears[key] = selectedYear;
         const yearColumns = buildOmskYearColumns(selectedYear);
-
         const currentWeekCol = yearColumns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
-        const currentWeekIdx = selectedYear === currentYear
-          ? (currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length)
-          : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
-
+        const currentWeekIdx = selectedYear === currentYear ? (currentWeekCol ? currentWeekCol.weekIndex : yearColumns.length) : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
         const stepHtml = buildYearStepHtml(key, selectedYear, currentYear);
         const menuHtml = buildMoreMenuHtml(key, false);
 
@@ -1150,17 +942,14 @@
           const isDoneToday = completed.includes(currentTodayStr);
           if (taskFilter === 'active' && isDoneToday) return;
           if (taskFilter === 'done' && !isDoneToday) return;
-
           renderedTasksCount++;
           const card = document.createElement('div');
           card.className = 'card';
-
           const createdAt = item.createdAt || currentNow;
           const startDay = omskDayIndex(createdAt);
           const daysCount = Math.max(1, currentDayIdx - startDay + 1);
           const completedSet = new Set(completed);
           const streak = calcStreak(completed, currentNow);
-
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) return `<div class="grid-dot empty-slot"></div>`;
             const beforeCreated = cell.dayIndex < startDay;
@@ -1168,50 +957,24 @@
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
             let bg = '#2c2c2e';
-            if (active) bg = DONE_COLOR;
-            else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
-            const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
-            const inactiveClass = beforeCreated ? ' inactive-before' : '';
-            const futureClass = isFuture ? ' future-day' : '';
+            if (active) bg = DONE_COLOR; else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
-            return `<div class="grid-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
+            return `<div class="grid-dot${cell.dateStr === currentTodayStr ? ' today-ring' : ''}${beforeCreated ? ' inactive-before' : ''}${isFuture ? ' future-day' : ''}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
           });
-
-          card.innerHTML = `
-            <div class="card-header">
-              <div class="title-group">
-                ${menuHtml}
-                <div class="title-text">
-                  <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="meta-row">
-                    <span class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</span>
-                    ${stepHtml}
-                  </div>
-                </div>
-              </div>
-              <div class="actions">
-                ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
-                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${DONE_COLOR}; color: #0f0f11;` : ''}" title="${isDoneToday ? 'Снять отметку за сегодня' : 'Отметить за сегодня'}">✓</button>
-              </div>
-            </div>
-            ${boardHtml}
-          `;
+          card.innerHTML = `<div class="card-header"><div class="title-group">${menuHtml}<div class="title-text"><div class="item-name">${escapeHtml(item.name)}</div><div class="meta-row"><span class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</span>${stepHtml}</div></div></div><div class="actions">${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}<button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color:${DONE_COLOR};color:#0f0f11;` : ''}">✓</button></div></div>${boardHtml}`;
           tasksEl.appendChild(card);
         } else {
           const completed = getCompletedList(item);
           const isDoneToday = completed.includes(currentTodayStr);
           if (habitFilter === 'active' && isDoneToday) return;
           if (habitFilter === 'done' && !isDoneToday) return;
-
           renderedHabitsCount++;
           const card = document.createElement('div');
           card.className = 'card';
-
           const createdDay = typeof item.createdAt === 'number' ? omskDayIndex(item.createdAt) : null;
           const completedSet = new Set(completed);
           const streak = calcStreak(completed, currentNow);
           const color = item.color || '#38bdf8';
-
           const boardHtml = buildYearBoardHtml(`habit:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) return `<div class="grid-dot habit-dot empty-slot"></div>`;
             const beforeCreated = createdDay !== null && cell.dayIndex < createdDay;
@@ -1219,52 +982,25 @@
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
             let bg = '#2c2c2e';
-            if (active) bg = color;
-            else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
-            const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
-            const inactiveClass = beforeCreated ? ' inactive-before' : '';
-            const futureClass = isFuture ? ' future-day' : '';
+            if (active) bg = color; else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
-            return `<div class="grid-dot habit-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
+            return `<div class="grid-dot habit-dot${cell.dateStr === currentTodayStr ? ' today-ring' : ''}${beforeCreated ? ' inactive-before' : ''}${isFuture ? ' future-day' : ''}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
           });
-
-          card.innerHTML = `
-            <div class="card-header">
-              <div class="title-group">
-                ${menuHtml}
-                <div class="title-text">
-                  <div class="item-name">${escapeHtml(item.name)}</div>
-                  <div class="meta-row">
-                    <span class="item-meta">${selectedYear}</span>
-                    ${stepHtml}
-                  </div>
-                </div>
-              </div>
-              <div class="actions">
-                ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
-                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${color}; color: #0f0f11;` : ''}" title="${isDoneToday ? 'Снять отметку за сегодня' : 'Отметить за сегодня'}">✓</button>
-              </div>
-            </div>
-            ${boardHtml}
-          `;
+          card.innerHTML = `<div class="card-header"><div class="title-group">${menuHtml}<div class="title-text"><div class="item-name">${escapeHtml(item.name)}</div><div class="meta-row"><span class="item-meta">${selectedYear}</span>${stepHtml}</div></div></div><div class="actions">${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}<button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color:${color};color:#0f0f11;` : ''}">✓</button></div></div>${boardHtml}`;
           habitsEl.appendChild(card);
         }
       });
 
       if (renderedTasksCount === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
+        const empty = document.createElement('div'); empty.className = 'empty-state';
         empty.textContent = taskFilter === 'active' ? 'Нет невыполненных на сегодня дел' : 'Сегодня дела ещё не выполнены';
         tasksEl.appendChild(empty);
       }
-
       if (renderedHabitsCount === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-state';
+        const empty = document.createElement('div'); empty.className = 'empty-state';
         empty.textContent = habitFilter === 'active' ? 'Нет невыполненных на сегодня привычек' : 'Сегодня привычки ещё не выполнены';
         habitsEl.appendChild(empty);
       }
-
       restoreScrollPositions();
     }
 
@@ -1277,8 +1013,7 @@
 
     function openModal() {
       editingKey = null;
-      const input = document.getElementById('item-input');
-      input.value = '';
+      const input = document.getElementById('item-input'); input.value = '';
       document.getElementById('modal-title').classList.remove('visible');
       document.getElementById('type-switch').classList.remove('hidden');
       document.getElementById('color-picker').classList.remove('hidden');
@@ -1290,12 +1025,9 @@
 
     function openRenameModal(key) {
       openMenuKey = null;
-      const item = items[key];
-      if (!item) return;
-
+      const item = items[key]; if (!item) return;
       editingKey = key;
-      const input = document.getElementById('item-input');
-      input.value = item.name || '';
+      const input = document.getElementById('item-input'); input.value = item.name || '';
       document.getElementById('modal-title').textContent = item.type === 'task' ? 'Переименовать дело' : 'Переименовать привычку';
       document.getElementById('modal-title').classList.add('visible');
       document.getElementById('type-switch').classList.add('hidden');
@@ -1305,56 +1037,25 @@
       setTimeout(() => { input.focus(); input.select(); }, 50);
     }
 
-    function closeModal() {
-      editingKey = null;
-      document.getElementById('modal').classList.remove('open');
-    }
-
-    function handleModalBackdropClick(event) {
-      if (event.target.id === 'modal') closeModal();
-    }
-
-    function handleModalInputKeydown(event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        submitModal();
-      } else if (event.key === 'Escape') {
-        closeModal();
-      }
-    }
+    function closeModal() { editingKey = null; document.getElementById('modal').classList.remove('open'); }
+    function handleModalBackdropClick(e) { if (e.target.id === 'modal') closeModal(); }
+    function handleModalInputKeydown(e) { if (e.key === 'Enter') { e.preventDefault(); submitModal(); } else if (e.key === 'Escape') closeModal(); }
 
     async function submitModal() {
-      const name = document.getElementById('item-input').value.trim();
-      if (!name) return;
-
-      if (editingKey) {
-        const key = editingKey;
-        closeModal();
-        await renameItem(key, name);
-      } else {
-        closeModal();
-        await addNewItem(selectedType, name, selectedColor);
-      }
+      const name = document.getElementById('item-input').value.trim(); if (!name) return;
+      if (editingKey) { const key = editingKey; closeModal(); await renameItem(key, name); }
+      else { closeModal(); await addNewItem(selectedType, name, selectedColor); }
     }
 
     const dayMonthSelect = document.getElementById('reminder-day-month');
-    for (let d = 1; d <= 31; d++) {
-      const opt = document.createElement('option');
-      opt.value = String(d);
-      opt.textContent = String(d);
-      dayMonthSelect.appendChild(opt);
-    }
+    for (let d = 1; d <= 31; d++) { const opt = document.createElement('option'); opt.value = String(d); opt.textContent = String(d); dayMonthSelect.appendChild(opt); }
 
     const picker = document.getElementById('color-picker');
     COLORS.forEach(c => {
       const el = document.createElement('div');
       el.className = 'color-opt' + (c === selectedColor ? ' selected' : '');
       el.style.backgroundColor = c;
-      el.onclick = () => {
-        selectedColor = c;
-        document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('selected'));
-        el.classList.add('selected');
-      };
+      el.onclick = () => { selectedColor = c; document.querySelectorAll('.color-opt').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); };
       picker.appendChild(el);
     });
   </script>
