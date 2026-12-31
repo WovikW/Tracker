@@ -273,11 +273,11 @@
       width: var(--cell);
       height: var(--cell);
       border-radius: 4px;
+      cursor: pointer;
       transition: background-color 0.2s;
     }
     .grid-dot.habit-dot {
       border-radius: 50%;
-      cursor: pointer;
     }
     .grid-dot.today-ring {
       box-shadow: inset 0 0 0 2px #ffffff;
@@ -349,7 +349,7 @@
 <body>
 
   <header>
-    <div class="logo">Трекер <span>Красивы</span></div>
+    <div class="logo">Трекер <span>Красивый</span></div>
     <button class="add-btn" onclick="openModal()" aria-label="Добавить">
       <svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -367,7 +367,7 @@
         </svg>
       </button>
       <span class="seg-divider" aria-hidden="true"></span>
-      <button type="button" class="seg-btn" data-filter="done" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные" aria-label="Выполненные">
+      <button type="button" class="seg-btn" data-filter="done" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -464,6 +464,14 @@
         render();
         scheduleMidnightReset();
       }, delay);
+    }
+
+    function getCompletedList(item) {
+      if (Array.isArray(item.completed)) return item.completed;
+      if (item.type === 'task' && item.completedAt) {
+        return [omskDateStr(item.completedAt)];
+      }
+      return [];
     }
 
     function buildOmskYearColumns(year) {
@@ -622,7 +630,13 @@
 
       items = {};
       for (const key of targetKeys) {
-        try { items[key] = JSON.parse(rawData[key]); } catch (e) {}
+        try {
+          const parsed = JSON.parse(rawData[key]);
+          if (parsed && parsed.type === 'task' && !Array.isArray(parsed.completed)) {
+            parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
+          }
+          items[key] = parsed;
+        } catch (e) {}
       }
 
       await handleStartParam();
@@ -684,7 +698,7 @@
       const now = Date.now();
       const item = type === 'habit'
         ? { type: 'habit', name, color, createdAt: now, completed: [] }
-        : { type: 'task', name, createdAt: now, completedAt: null };
+        : { type: 'task', name, createdAt: now, completed: [] };
 
       items[key] = item;
       selectedYears[key] = getOmskYear(now);
@@ -718,9 +732,9 @@
       return streak;
     }
 
-    async function toggleHabitDate(key, dateStr) {
+    async function toggleItemDate(key, dateStr) {
       const item = items[key];
-      if (!item || item.type !== 'habit') return;
+      if (!item) return;
 
       const todayDayIdx = omskDayIndex(Date.now());
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
@@ -728,13 +742,13 @@
       // Запрет на отметку будущих дней
       if (targetDay > todayDayIdx) return;
 
-      // Запрет на отметку дней до создания привычки
+      // Запрет на отметку дней до создания
       if (typeof item.createdAt === 'number') {
         const createdDay = omskDayIndex(item.createdAt);
         if (targetDay < createdDay) return;
       }
 
-      item.completed = Array.isArray(item.completed) ? item.completed : [];
+      item.completed = getCompletedList(item);
       const idx = item.completed.indexOf(dateStr);
       if (idx > -1) {
         item.completed.splice(idx, 1);
@@ -749,26 +763,7 @@
     async function toggleItem(key) {
       const item = items[key];
       if (!item) return;
-
-      const now = Date.now();
-      const todayDayIdx = omskDayIndex(now);
-
-      if (item.type === 'habit') {
-        await toggleHabitDate(key, omskDateStr(now));
-        return;
-      }
-
-      // Для дел запрещаем отмечать дату выполнения в будущем
-      if (item.completedAt) {
-        item.completedAt = null;
-      } else {
-        const completedDay = omskDayIndex(now);
-        if (completedDay > todayDayIdx) return;
-        item.completedAt = now;
-        tg?.HapticFeedback?.notificationOccurred('success');
-      }
-      await storage.setItem(key, JSON.stringify(item));
-      render();
+      await toggleItemDate(key, omskDateStr(Date.now()));
     }
 
     async function deleteItem(key) {
@@ -871,8 +866,8 @@
       const currentDayIdx = omskDayIndex(currentNow);
 
       const entries = Object.entries(items).filter(([, item]) => Boolean(item));
-      const doneTasksCount = entries.filter(([, item]) => item.type === 'task' && Boolean(item.completedAt)).length;
-      const doneHabitsCount = entries.filter(([, item]) => item.type === 'habit' && Array.isArray(item.completed) && item.completed.includes(currentTodayStr)).length;
+      const doneTasksCount = entries.filter(([, item]) => item.type === 'task' && getCompletedList(item).includes(currentTodayStr)).length;
+      const doneHabitsCount = entries.filter(([, item]) => item.type === 'habit' && getCompletedList(item).includes(currentTodayStr)).length;
 
       document.getElementById('tab-tasks-active').classList.toggle('active', taskFilter === 'active');
       document.getElementById('tab-tasks-done').classList.toggle('active', taskFilter === 'done');
@@ -903,20 +898,20 @@
         const menuHtml = buildMoreMenuHtml(key);
 
         if (item.type === 'task') {
-          const isDone = Boolean(item.completedAt);
-          if (taskFilter === 'active' && isDone) return;
-          if (taskFilter === 'done' && !isDone) return;
+          const completed = getCompletedList(item);
+          const isDoneToday = completed.includes(currentTodayStr);
+          if (taskFilter === 'active' && isDoneToday) return;
+          if (taskFilter === 'done' && !isDoneToday) return;
 
           renderedTasksCount++;
           const card = document.createElement('div');
           card.className = 'card';
 
           const createdAt = item.createdAt || currentNow;
-          const endTime = item.completedAt || currentNow;
           const startDay = omskDayIndex(createdAt);
-          const endDay = Math.min(currentDayIdx, Math.max(startDay, omskDayIndex(endTime)));
-          const daysCount = endDay - startDay + 1;
-          const dotColor = isDone ? DONE_COLOR : MISSED_COLOR;
+          const daysCount = Math.max(1, currentDayIdx - startDay + 1);
+          const completedSet = new Set(completed);
+          const streak = calcStreak(completed, currentNow);
 
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) {
@@ -924,12 +919,19 @@
             }
             const beforeCreated = cell.dayIndex < startDay;
             const isFuture = cell.dayIndex > currentDayIdx;
-            const inSpan = !beforeCreated && !isFuture && cell.dayIndex <= endDay;
-            const bg = inSpan ? dotColor : '#2c2c2e';
+            const active = completedSet.has(cell.dateStr);
+            const dayEnded = cell.dayIndex < currentDayIdx;
+            let bg = '#2c2c2e';
+            if (active) {
+              bg = DONE_COLOR;
+            } else if (!beforeCreated && dayEnded) {
+              bg = MISSED_COLOR;
+            }
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
             const futureClass = isFuture ? ' future-day' : '';
-            return `<div class="grid-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
+            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
+            return `<div class="grid-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
@@ -944,13 +946,16 @@
                   </div>
                 </div>
               </div>
-              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? `background-color: ${DONE_COLOR}; color: #0f0f11;` : ''}" title="${isDone ? 'Вернуть в активные' : 'Выполнить'}">✓</button>
+              <div class="actions">
+                ${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}
+                <button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color: ${DONE_COLOR}; color: #0f0f11;` : ''}" title="${isDoneToday ? 'Снять отметку за сегодня' : 'Отметить за сегодня'}">✓</button>
+              </div>
             </div>
             ${boardHtml}
           `;
           tasksEl.appendChild(card);
         } else {
-          const completed = Array.isArray(item.completed) ? item.completed : [];
+          const completed = getCompletedList(item);
           const isDoneToday = completed.includes(currentTodayStr);
           if (habitFilter === 'active' && isDoneToday) return;
           if (habitFilter === 'done' && !isDoneToday) return;
@@ -981,7 +986,7 @@
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
             const futureClass = isFuture ? ' future-day' : '';
-            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleHabitDate('${key}', '${cell.dateStr}')"`;
+            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
             return `<div class="grid-dot habit-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
           });
 
@@ -1011,7 +1016,7 @@
       if (renderedTasksCount === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
-        empty.textContent = taskFilter === 'active' ? 'Нет активных дел' : 'Выполненных дел пока нет';
+        empty.textContent = taskFilter === 'active' ? 'Нет невыполненных на сегодня дел' : 'Сегодня дела ещё не выполнены';
         tasksEl.appendChild(empty);
       }
 
