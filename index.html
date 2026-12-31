@@ -282,17 +282,16 @@
     .grid-dot.today-ring {
       box-shadow: inset 0 0 0 2px #ffffff;
     }
-    .grid-dot.empty-slot,
-    .grid-dot.inactive-before {
-      background: #171719 !important;
-      opacity: 0.35;
+    .grid-dot.empty-slot {
+      background: transparent !important;
       box-shadow: none !important;
       cursor: default;
       pointer-events: none;
     }
-    .grid-dot.empty-slot {
-      background: transparent !important;
-      opacity: 1;
+    .grid-dot.inactive-before {
+      opacity: 0.45;
+      cursor: default;
+      pointer-events: none;
     }
     .week-row {
       display: grid;
@@ -697,6 +696,11 @@
     async function toggleHabitDate(key, dateStr) {
       const item = items[key];
       if (!item || item.type !== 'habit') return;
+      if (typeof item.createdAt === 'number') {
+        const createdDay = omskDayIndex(item.createdAt);
+        const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
+        if (targetDay < createdDay) return;
+      }
 
       item.completed = Array.isArray(item.completed) ? item.completed : [];
       const idx = item.completed.indexOf(dateStr);
@@ -880,13 +884,12 @@
             if (!cell.dateStr) {
               return `<div class="grid-dot empty-slot"></div>`;
             }
-            if (cell.dayIndex < startDay) {
-              return `<div class="grid-dot inactive-before" title="${cell.dateStr}"></div>`;
-            }
-            const inSpan = cell.dayIndex <= endDay;
+            const beforeCreated = cell.dayIndex < startDay;
+            const inSpan = !beforeCreated && cell.dayIndex <= endDay;
             const bg = inSpan ? dotColor : '#2c2c2e';
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
-            return `<div class="grid-dot${todayClass}" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
+            const inactiveClass = beforeCreated ? ' inactive-before' : '';
+            return `<div class="grid-dot${todayClass}${inactiveClass}" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
@@ -925,13 +928,13 @@
             if (!cell.dateStr) {
               return `<div class="grid-dot habit-dot empty-slot"></div>`;
             }
-            if (createdDay !== null && cell.dayIndex < createdDay) {
-              return `<div class="grid-dot habit-dot inactive-before" title="${cell.dateStr}"></div>`;
-            }
+            const beforeCreated = createdDay !== null && cell.dayIndex < createdDay;
             const active = completedSet.has(cell.dateStr);
             const bg = active ? color : `${color}22`;
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
-            return `<div class="grid-dot habit-dot${todayClass}" title="${cell.dateStr}" onclick="toggleHabitDate('${key}', '${cell.dateStr}')" style="background-color: ${bg};"></div>`;
+            const inactiveClass = beforeCreated ? ' inactive-before' : '';
+            const clickAttr = beforeCreated ? '' : ` onclick="toggleHabitDate('${key}', '${cell.dateStr}')"`;
+            return `<div class="grid-dot habit-dot${todayClass}${inactiveClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
