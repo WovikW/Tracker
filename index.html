@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.5</title>
+  <title>Трекер Красивый v2.6</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -388,7 +388,7 @@
 
   <header>
     <div class="header-left">
-      <div class="logo">Трекер <span>Красивы</span></div>
+      <div class="logo">Трекер <span>Красивый</span></div>
       <div class="screen-switch" role="tablist" aria-label="Экраны">
         <button type="button" class="screen-btn active" id="tab-screen-tracker" onclick="setScreen('tracker')">Дела</button>
         <button type="button" class="screen-btn" id="tab-screen-reminders" onclick="setScreen('reminders')">Напоминалки</button>
@@ -801,12 +801,22 @@
             recordedTime: omskTimeStr(nowMs),
             retroactive: targetDay < todayDayIdx
           };
+          // При отметке прошлого дня в деле автоматически отмечаем и сегодняшний день,
+          // чтобы загорелась галочка и дело перешло в «Выполненные»
+          if (!item.completed.includes(todayStr)) {
+            item.completed.push(todayStr);
+            item.completedMeta[todayStr] = {
+              at: nowMs,
+              recordedDate: todayStr,
+              recordedTime: omskTimeStr(nowMs),
+              retroactive: false
+            };
+          }
+          if (options.switchTaskFilterToDone !== false) {
+            taskFilter = 'done';
+          }
         }
         tg?.HapticFeedback?.notificationOccurred('success');
-      }
-
-      if (item.type === 'task' && dateStr === todayStr && options.switchTaskFilterToDone && item.completed.includes(dateStr)) {
-        taskFilter = 'done';
       }
 
       await storage.setItem(key, JSON.stringify(item));
