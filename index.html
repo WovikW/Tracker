@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый</title>
+  <title>Трекер Красивый v2.0</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -31,9 +31,52 @@
       overflow-x: hidden;
     }
 
-    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
-    .logo { font-size: clamp(24px, 7.2vw, 33px); font-weight: 700; letter-spacing: -0.6px; min-width: 0; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .logo { font-size: clamp(21px, 6.2vw, 29px); font-weight: 700; letter-spacing: -0.6px; white-space: nowrap; }
     .logo span { color: #f97316; }
+
+    .screen-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 11px;
+      background: #121214;
+      border: 1px solid #2c2c2e;
+      flex-shrink: 0;
+    }
+    .screen-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .screen-btn.active {
+      background: #2c2c2e;
+      color: #ffffff;
+    }
+
     .add-btn {
       width: 46px;
       height: 46px;
@@ -48,6 +91,9 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
 
     .section-title { font-size: 16px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 22px 0 12px; }
 
@@ -96,26 +142,11 @@
       background: #2c2c2e;
       color: var(--text-main);
     }
-    .seg-btn[data-filter="active"].active {
-      color: #f97316;
-    }
-    .seg-btn[data-filter="done"].active {
-      color: #4ade80;
-    }
-    .seg-divider {
-      width: 1px;
-      height: 18px;
-      background: #2c2c2e;
-      flex-shrink: 0;
-    }
-    .seg-count {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .seg-count.has-done {
-      color: #4ade80;
-    }
+    .seg-btn[data-filter="active"].active { color: #f97316; }
+    .seg-btn[data-filter="done"].active { color: #4ade80; }
+    .seg-divider { width: 1px; height: 18px; background: #2c2c2e; flex-shrink: 0; }
+    .seg-count { font-size: 15px; font-weight: 600; color: var(--text-muted); }
+    .seg-count.has-done { color: #4ade80; }
 
     .empty-state {
       background: var(--card-bg);
@@ -130,7 +161,7 @@
 
     .card {
       background-color: var(--card-bg); border-radius: 20px; padding: 16px;
-      margin-bottom: 16px; border: 1px solid #2c2c2e; max-width: 100%; overflow: hidden;
+      margin-bottom: 16px; border: 1px solid #2c2c2e; max-width: 100%; overflow: visible;
     }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; min-width: 0; }
     .title-group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
@@ -176,40 +207,54 @@
     .dropdown-item:hover { background: #323236; }
     .dropdown-item.danger { color: #f87171; }
 
-    .item-name { font-size: clamp(18px, 5vw, 22px); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-    .meta-row {
+    /* Экран напоминалок */
+    .reminder-card {
+      background-color: var(--card-bg);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid #2c2c2e;
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
       gap: 14px;
-      margin-top: 6px;
+      min-width: 0;
+      position: relative;
     }
+    .reminder-title {
+      flex: 1;
+      min-width: 0;
+      padding-left: 6px;
+      font-size: clamp(17px, 4.8vw, 21px);
+      font-weight: 600;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .reminder-schedule {
+      flex-shrink: 0;
+      text-align: right;
+      font-size: clamp(13px, 3.6vw, 15px);
+      color: var(--text-muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .reminder-sync-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .item-name { font-size: clamp(18px, 5vw, 22px); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
     .item-meta { font-size: clamp(13px, 3.7vw, 16px); color: var(--text-muted); overflow-wrap: anywhere; }
 
-    .year-step-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .year-step-group { display: inline-flex; align-items: center; gap: 6px; }
     .year-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      border: 1px solid #3a3a3c;
-      background: #2c2c2e;
-      color: #ffffff;
-      font-size: 19px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      width: 32px; height: 32px; border-radius: 9px; border: 1px solid #3a3a3c;
+      background: #2c2c2e; color: #ffffff; font-size: 19px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .year-btn:disabled {
-      opacity: 0.35;
-      cursor: default;
-      pointer-events: none;
-    }
+    .year-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 
     .actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .streak-badge {
@@ -217,7 +262,6 @@
       color: var(--text-muted); font-size: 17px; font-weight: 600;
       display: flex; align-items: center; justify-content: center;
     }
-
     .check-btn {
       width: 46px; height: 46px; border-radius: 50%; border: none;
       background: #2c2c2e; color: var(--text-muted); font-size: 23px; line-height: 1;
@@ -227,115 +271,50 @@
     .check-btn:active { transform: scale(0.9); }
 
     /* Фиксированная колонка дней недели + прокручиваемая годовая сетка (1.5x) */
-    .year-frame {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      max-width: 100%;
-    }
+    .year-frame { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
     .weekday-col {
-      display: grid;
-      grid-template-rows: repeat(7, var(--cell));
-      gap: var(--gap);
-      align-items: center;
-      justify-items: center;
-      width: 22px;
-      flex-shrink: 0;
+      display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap);
+      align-items: center; justify-items: center; width: 22px; flex-shrink: 0;
     }
-    .weekday-label {
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1;
-      user-select: none;
-    }
-    .year-scroll {
-      overflow-x: auto;
-      padding-bottom: 6px;
-      -webkit-overflow-scrolling: touch;
-      flex: 1;
-      min-width: 0;
-    }
-    .year-board {
-      display: grid;
-      grid-template-rows: auto auto;
-      row-gap: 7px;
-      width: max-content;
-    }
+    .weekday-label { color: #ffffff; font-size: 13px; font-weight: 600; line-height: 1; user-select: none; }
+    .year-scroll { overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; flex: 1; min-width: 0; }
+    .year-board { display: grid; grid-template-rows: auto auto; row-gap: 7px; width: max-content; }
     .year-grid {
-      display: grid;
-      grid-template-rows: repeat(7, var(--cell));
-      grid-auto-flow: column;
-      grid-auto-columns: var(--cell);
-      gap: var(--gap);
+      display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column;
+      grid-auto-columns: var(--cell); gap: var(--gap);
     }
-    .grid-dot {
-      width: var(--cell);
-      height: var(--cell);
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-    .grid-dot.habit-dot {
-      border-radius: 50%;
-    }
-    .grid-dot.today-ring {
-      box-shadow: inset 0 0 0 2px #ffffff;
-    }
-    .grid-dot.empty-slot {
-      background: transparent !important;
-      box-shadow: none !important;
-      cursor: default;
-      pointer-events: none;
-    }
-    .grid-dot.inactive-before {
-      opacity: 0.45;
-      cursor: default;
-      pointer-events: none;
-    }
-    .grid-dot.future-day {
-      cursor: default;
-      pointer-events: none;
-    }
-    .week-row {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: var(--cell);
-      gap: var(--gap);
-      align-items: start;
-    }
-    .week-num {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1;
-      letter-spacing: -2px;
-      justify-self: center;
-      user-select: none;
-    }
+    .grid-dot { width: var(--cell); height: var(--cell); border-radius: 4px; cursor: pointer; transition: background-color 0.2s; }
+    .grid-dot.habit-dot { border-radius: 50%; }
+    .grid-dot.today-ring { box-shadow: inset 0 0 0 2px #ffffff; }
+    .grid-dot.empty-slot { background: transparent !important; box-shadow: none !important; cursor: default; pointer-events: none; }
+    .grid-dot.inactive-before { opacity: 0.45; cursor: default; pointer-events: none; }
+    .grid-dot.future-day { cursor: default; pointer-events: none; }
+    .week-row { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); gap: var(--gap); align-items: start; }
+    .week-num { writing-mode: vertical-rl; text-orientation: upright; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: -2px; justify-self: center; user-select: none; }
     .week-num.upcoming { color: #ffffff; }
     .week-num.past { color: #8e8e93; }
 
-    /* Модальное окно */
+    /* Модальные окна */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       align-items: center; justify-content: center; padding: 20px; z-index: 100;
     }
     .modal.open { display: flex; }
-    .modal-content {
-      background: var(--card-bg); padding: 24px; border-radius: 20px; width: 100%; max-width: 420px;
-    }
+    .modal-content { background: var(--card-bg); padding: 24px; border-radius: 20px; width: 100%; max-width: 420px; }
     .modal-title { font-size: 21px; font-weight: 600; margin-bottom: 14px; display: none; }
     .modal-title.visible { display: block; }
     .type-switch { display: flex; gap: 8px; margin-bottom: 16px; background: #121214; padding: 5px; border-radius: 12px; }
     .type-switch.hidden { display: none; }
     .type-btn { flex: 1; padding: 11px; border: none; border-radius: 9px; background: transparent; color: var(--text-muted); font-size: 16px; font-weight: 600; cursor: pointer; }
     .type-btn.active { background: #2c2c2e; color: #fff; }
-    .modal-content input {
-      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #3a3a3c;
-      background: #121214; color: #fff; font-size: 18px; margin-bottom: 16px; outline: none;
+    .modal-content input[type="text"],
+    .modal-content input[type="time"],
+    .modal-content select {
+      width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #3a3a3c;
+      background: #121214; color: #fff; font-size: 17px; margin-bottom: 14px; outline: none;
     }
+    .field-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    .reminder-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .colors { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
     .colors.hidden { display: none; }
     .color-opt { width: 38px; height: 38px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
@@ -349,83 +328,152 @@
 <body>
 
   <header>
-    <div class="logo">Трекер <span>Красивый</span></div>
-    <button class="add-btn" onclick="openModal()" aria-label="Добавить">
+    <div class="header-left">
+      <div class="logo">Трекер <span>Красивый</span></div>
+      <div class="screen-switch" role="tablist" aria-label="Экраны">
+        <button type="button" class="screen-btn active" id="tab-screen-tracker" onclick="setScreen('tracker')">Трекер</button>
+        <button type="button" class="screen-btn" id="tab-screen-reminders" onclick="setScreen('reminders')">Напоминалки</button>
+      </div>
+    </div>
+    <button class="add-btn" onclick="openCreateModal()" aria-label="Добавить">
       <svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
     </button>
   </header>
 
-  <div class="section-header">
-    <div class="section-title">Дела (интервал 1 день)</div>
-    <div class="seg-switch" role="tablist" aria-label="Фильтр дел">
-      <button type="button" class="seg-btn active" data-filter="active" id="tab-tasks-active" onclick="setTaskFilter('active')" title="Активные" aria-label="Активные">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
-        </svg>
-      </button>
-      <span class="seg-divider" aria-hidden="true"></span>
-      <button type="button" class="seg-btn" data-filter="done" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="seg-count" id="done-tasks-count">0</span>
-      </button>
+  <!-- Экран 1: Дела и привычки -->
+  <section class="screen active" id="screen-tracker">
+    <div class="section-header">
+      <div class="section-title">Дела (интервал 1 день)</div>
+      <div class="seg-switch" role="tablist" aria-label="Фильтр дел">
+        <button type="button" class="seg-btn active" data-filter="active" id="tab-tasks-active" onclick="setTaskFilter('active')" title="Активные" aria-label="Активные">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <span class="seg-divider" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" data-filter="done" id="tab-tasks-done" onclick="setTaskFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="seg-count" id="done-tasks-count">0</span>
+        </button>
+      </div>
     </div>
-  </div>
-  <div id="tasks-container"></div>
+    <div id="tasks-container"></div>
 
-  <div class="section-header">
-    <div class="section-title">Привычки</div>
-    <div class="seg-switch" role="tablist" aria-label="Фильтр привычек">
-      <button type="button" class="seg-btn active" data-filter="active" id="tab-habits-active" onclick="setHabitFilter('active')" title="Активные" aria-label="Активные">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
-        </svg>
-      </button>
-      <span class="seg-divider" aria-hidden="true"></span>
-      <button type="button" class="seg-btn" data-filter="done" id="tab-habits-done" onclick="setHabitFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="seg-count" id="done-habits-count">0</span>
-      </button>
+    <div class="section-header">
+      <div class="section-title">Привычки</div>
+      <div class="seg-switch" role="tablist" aria-label="Фильтр привычек">
+        <button type="button" class="seg-btn active" data-filter="active" id="tab-habits-active" onclick="setHabitFilter('active')" title="Активные" aria-label="Активные">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8 8L8 2A6 6 0 0 1 14 8Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <span class="seg-divider" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" data-filter="done" id="tab-habits-done" onclick="setHabitFilter('done')" title="Выполненные сегодня" aria-label="Выполненные сегодня">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="seg-count" id="done-habits-count">0</span>
+        </button>
+      </div>
     </div>
-  </div>
-  <div id="habits-container"></div>
+    <div id="habits-container"></div>
+  </section>
 
+  <!-- Экран 2: Напоминалки -->
+  <section class="screen" id="screen-reminders">
+    <div class="section-header">
+      <div class="section-title">Напоминалки (Asia/Omsk)</div>
+    </div>
+    <div id="reminders-container"></div>
+    <div class="reminder-sync-note" id="reminder-sync-status">Доставка пушей: через Google Apps Script</div>
+  </section>
+
+  <!-- Модальное окно трекера (создание / переименование) -->
   <div class="modal" id="modal" onclick="handleModalBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title" id="modal-title">Переименовать</div>
       <div class="type-switch" id="type-switch">
-        <button class="type-btn active" id="btn-type-task" onclick="setType('task')">Дело</button>
-        <button class="type-btn" id="btn-type-habit" onclick="setType('habit')">Привычка</button>
+        <button type="button" class="type-btn active" id="btn-type-task" onclick="setType('task')">Дело</button>
+        <button type="button" class="type-btn" id="btn-type-habit" onclick="setType('habit')">Привычка</button>
       </div>
       <input type="text" id="item-input" placeholder="Название..." onkeydown="handleModalInputKeydown(event)">
       <div class="colors" id="color-picker"></div>
       <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal()">Отмена</button>
-        <button class="btn-save" id="btn-modal-submit" onclick="submitModal()">Создать</button>
+        <button type="button" class="btn-cancel" onclick="closeModal()">Отмена</button>
+        <button type="button" class="btn-save" id="btn-modal-submit" onclick="submitModal()">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно напоминалки (создание / редактирование) -->
+  <div class="modal" id="reminder-modal" onclick="handleReminderBackdropClick(event)">
+    <div class="modal-content">
+      <div class="modal-title visible" id="reminder-modal-title">Новая напоминалка</div>
+      <input type="text" id="reminder-name-input" placeholder="Например: Перевод" onkeydown="handleReminderKeydown(event)">
+
+      <div class="type-switch" id="reminder-freq-switch">
+        <button type="button" class="type-btn active" id="btn-freq-monthly" onclick="setReminderFreq('monthly')">1 раз / мес</button>
+        <button type="button" class="type-btn" id="btn-freq-weekly" onclick="setReminderFreq('weekly')">1 раз / нед</button>
+      </div>
+
+      <div class="reminder-fields">
+        <div id="reminder-day-month-wrap">
+          <label class="field-label" for="reminder-day-month">Число месяца</label>
+          <select id="reminder-day-month"></select>
+        </div>
+        <div id="reminder-day-week-wrap" style="display:none;">
+          <label class="field-label" for="reminder-day-week">День недели</label>
+          <select id="reminder-day-week">
+            <option value="1">Пн</option>
+            <option value="2">Вт</option>
+            <option value="3">Ср</option>
+            <option value="4">Чт</option>
+            <option value="5">Пт</option>
+            <option value="6">Сб</option>
+            <option value="0">Вс</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="reminder-time">Время (Омск)</label>
+          <input type="time" id="reminder-time" value="07:28">
+        </div>
+      </div>
+
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel" onclick="closeReminderModal()">Отмена</button>
+        <button type="button" class="btn-save" id="btn-reminder-submit" onclick="submitReminderModal()">Сохранить</button>
       </div>
     </div>
   </div>
 
   <script>
+    // Опционально: вставьте URL вашего Google Apps Script Web App для синхронизации напоминалок
+    const GAS_REMINDERS_URL = '';
+
     let tg = null;
     const COLORS = ['#38bdf8', '#a855f7', '#f87171', '#4ade80', '#fbbf24'];
     const WEEKDAYS = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
+    const WEEKDAY_NAMES = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 0: 'Вс' };
     const MISSED_COLOR = '#ef4444';
     const DONE_COLOR = '#4ade80';
+
+    let currentScreen = 'tracker';
     let selectedColor = COLORS[0];
     let selectedType = 'task';
     let taskFilter = 'active';
     let habitFilter = 'active';
     let editingKey = null;
+    let editingReminderKey = null;
+    let reminderFreq = 'monthly';
     let openMenuKey = null;
     let items = {};
+    let reminders = {};
     let selectedYears = {};
     let appStarted = false;
     let midnightTimerId = null;
@@ -456,9 +504,7 @@
     }
 
     function scheduleMidnightReset() {
-      if (midnightTimerId) {
-        clearTimeout(midnightTimerId);
-      }
+      if (midnightTimerId) clearTimeout(midnightTimerId);
       const delay = getMsUntilNextOmskMidnight(Date.now());
       midnightTimerId = setTimeout(() => {
         render();
@@ -468,10 +514,26 @@
 
     function getCompletedList(item) {
       if (Array.isArray(item.completed)) return item.completed;
-      if (item.type === 'task' && item.completedAt) {
-        return [omskDateStr(item.completedAt)];
-      }
+      if (item.type === 'task' && item.completedAt) return [omskDateStr(item.completedAt)];
       return [];
+    }
+
+    function setScreen(screen) {
+      currentScreen = screen;
+      openMenuKey = null;
+      document.getElementById('tab-screen-tracker').classList.toggle('active', screen === 'tracker');
+      document.getElementById('tab-screen-reminders').classList.toggle('active', screen === 'reminders');
+      document.getElementById('screen-tracker').classList.toggle('active', screen === 'tracker');
+      document.getElementById('screen-reminders').classList.toggle('active', screen === 'reminders');
+      render();
+    }
+
+    function openCreateModal() {
+      if (currentScreen === 'reminders') {
+        openReminderModal();
+      } else {
+        openModal();
+      }
     }
 
     function buildOmskYearColumns(year) {
@@ -485,9 +547,7 @@
       const trailEmpty = (7 - dec31Dow) % 7;
 
       const cells = [];
-      for (let i = 0; i < leadEmpty; i++) {
-        cells.push({ dateStr: null, dayIndex: null });
-      }
+      for (let i = 0; i < leadEmpty; i++) cells.push({ dateStr: null, dayIndex: null });
 
       const totalDays = Math.round((dec31UtcMs - jan1UtcMs) / DAY_MS) + 1;
       for (let i = 0; i < totalDays; i++) {
@@ -495,9 +555,7 @@
         cells.push({ dateStr: omskDateStr(ts), dayIndex: omskDayIndex(ts) });
       }
 
-      for (let i = 0; i < trailEmpty; i++) {
-        cells.push({ dateStr: null, dayIndex: null });
-      }
+      for (let i = 0; i < trailEmpty; i++) cells.push({ dateStr: null, dayIndex: null });
 
       const columns = [];
       for (let col = 0; col < cells.length / 7; col++) {
@@ -532,9 +590,7 @@
       document.querySelectorAll('.dropdown-menu.open').forEach(el => el.classList.remove('open'));
     }
 
-    document.addEventListener('click', () => {
-      closeAllMenus();
-    });
+    document.addEventListener('click', () => closeAllMenus());
 
     function changeItemYear(key, delta) {
       const currentYear = getOmskYear(Date.now());
@@ -558,7 +614,7 @@
             el.scrollLeft = scrollPositions[key];
           } else if (!initializedScrollKeys.has(key)) {
             const weekIdx = Number(el.getAttribute('data-current-week') || 1);
-            const colStep = 19; // 15px cell + 4px gap
+            const colStep = 19;
             const target = Math.max(0, (weekIdx - 4) * colStep);
             el.scrollLeft = target;
             scrollPositions[key] = target;
@@ -625,17 +681,23 @@
       }
 
       const allKeys = await storage.getKeys();
-      const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_'));
+      const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_') || k.startsWith('reminder_'));
       const rawData = await storage.getItems(targetKeys);
 
       items = {};
+      reminders = {};
       for (const key of targetKeys) {
         try {
           const parsed = JSON.parse(rawData[key]);
-          if (parsed && parsed.type === 'task' && !Array.isArray(parsed.completed)) {
-            parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
+          if (!parsed) continue;
+          if (key.startsWith('reminder_')) {
+            reminders[key] = parsed;
+          } else {
+            if (parsed.type === 'task' && !Array.isArray(parsed.completed)) {
+              parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
+            }
+            items[key] = parsed;
           }
-          items[key] = parsed;
         } catch (e) {}
       }
 
@@ -659,7 +721,6 @@
     async function handleStartParam() {
       const startParam = tg?.initDataUnsafe?.start_param;
       if (!startParam) return;
-
       if (sessionStorage.getItem('last_cmd') === startParam) return;
       sessionStorage.setItem('last_cmd', startParam);
 
@@ -687,14 +748,14 @@
       }
     }
 
-    function getNextKey(type) {
+    function getNextKey(prefix, dict) {
       let idx = 1;
-      while (items[`${type}_${idx}`]) idx++;
-      return `${type}_${idx}`;
+      while (dict[`${prefix}_${idx}`]) idx++;
+      return `${prefix}_${idx}`;
     }
 
     async function addNewItem(type, name, color) {
-      const key = getNextKey(type);
+      const key = getNextKey(type, items);
       const now = Date.now();
       const item = type === 'habit'
         ? { type: 'habit', name, color, createdAt: now, completed: [] }
@@ -711,7 +772,6 @@
       if (!item) return;
       const trimmed = String(newName ?? '').trim();
       if (!trimmed || trimmed === item.name) return;
-
       item.name = trimmed;
       await storage.setItem(key, JSON.stringify(item));
       tg?.HapticFeedback?.notificationOccurred('success');
@@ -721,9 +781,7 @@
     function calcStreak(completed, nowMs) {
       const set = new Set(Array.isArray(completed) ? completed : []);
       let dayIdx = omskDayIndex(nowMs);
-      if (!set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) {
-        dayIdx -= 1;
-      }
+      if (!set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) dayIdx -= 1;
       let streak = 0;
       while (set.has(omskDateStr(dayIdx * DAY_MS - OMSK_OFFSET_MS))) {
         streak++;
@@ -735,24 +793,15 @@
     async function toggleItemDate(key, dateStr) {
       const item = items[key];
       if (!item) return;
-
       const todayDayIdx = omskDayIndex(Date.now());
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
-
-      // Запрет на отметку будущих дней
       if (targetDay > todayDayIdx) return;
-
-      // Запрет на отметку дней до создания
-      if (typeof item.createdAt === 'number') {
-        const createdDay = omskDayIndex(item.createdAt);
-        if (targetDay < createdDay) return;
-      }
+      if (typeof item.createdAt === 'number' && targetDay < omskDayIndex(item.createdAt)) return;
 
       item.completed = getCompletedList(item);
       const idx = item.completed.indexOf(dateStr);
-      if (idx > -1) {
-        item.completed.splice(idx, 1);
-      } else {
+      if (idx > -1) item.completed.splice(idx, 1);
+      else {
         item.completed.push(dateStr);
         tg?.HapticFeedback?.notificationOccurred('success');
       }
@@ -781,11 +830,143 @@
       };
 
       const msg = `Удалить «${current.name}»?`;
-      if (tg?.showConfirm) {
-        tg.showConfirm(msg, ok => { if (ok) doDelete(); });
-      } else if (confirm(msg)) {
-        await doDelete();
+      if (tg?.showConfirm) tg.showConfirm(msg, ok => { if (ok) doDelete(); });
+      else if (confirm(msg)) await doDelete();
+    }
+
+    /* Напоминалки */
+    function formatReminderSchedule(r) {
+      const time = r.time || '07:28';
+      if (r.freq === 'weekly') {
+        const dayLabel = WEEKDAY_NAMES[r.dayOfWeek] || 'Пн';
+        return `1 раз/нед · ${dayLabel} · ${time}`;
       }
+      const day = Number(r.dayOfMonth) || 1;
+      return `1 раз/мес · ${day} · ${time}`;
+    }
+
+    async function syncRemindersToGas() {
+      const statusEl = document.getElementById('reminder-sync-status');
+      if (!GAS_REMINDERS_URL) {
+        statusEl.textContent = 'Сохранено локально (укажите GAS_REMINDERS_URL для пушей)';
+        return;
+      }
+      try {
+        const payload = {
+          userId: tg?.initDataUnsafe?.user?.id || null,
+          initData: tg?.initData || '',
+          timezone: 'Asia/Omsk',
+          reminders: Object.entries(reminders).map(([key, r]) => ({ key, ...r }))
+        };
+        await fetch(GAS_REMINDERS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = 'Синхронизировано с GAS (Asia/Omsk)';
+      } catch (e) {
+        statusEl.textContent = 'Ошибка синхронизации с GAS';
+      }
+    }
+
+    function setReminderFreq(freq) {
+      reminderFreq = freq;
+      document.getElementById('btn-freq-monthly').classList.toggle('active', freq === 'monthly');
+      document.getElementById('btn-freq-weekly').classList.toggle('active', freq === 'weekly');
+      document.getElementById('reminder-day-month-wrap').style.display = freq === 'monthly' ? 'block' : 'none';
+      document.getElementById('reminder-day-week-wrap').style.display = freq === 'weekly' ? 'block' : 'none';
+    }
+
+    function openReminderModal(key = null) {
+      openMenuKey = null;
+      editingReminderKey = key;
+      const modal = document.getElementById('reminder-modal');
+      const titleEl = document.getElementById('reminder-modal-title');
+      const nameInput = document.getElementById('reminder-name-input');
+      const dayMonthSelect = document.getElementById('reminder-day-month');
+      const dayWeekSelect = document.getElementById('reminder-day-week');
+      const timeInput = document.getElementById('reminder-time');
+
+      if (key && reminders[key]) {
+        const r = reminders[key];
+        titleEl.textContent = 'Редактировать напоминалку';
+        nameInput.value = r.name || '';
+        setReminderFreq(r.freq === 'weekly' ? 'weekly' : 'monthly');
+        dayMonthSelect.value = String(r.dayOfMonth || 1);
+        dayWeekSelect.value = String(r.dayOfWeek ?? 1);
+        timeInput.value = r.time || '07:28';
+      } else {
+        titleEl.textContent = 'Новая напоминалка';
+        nameInput.value = '';
+        setReminderFreq('monthly');
+        dayMonthSelect.value = '1';
+        dayWeekSelect.value = '1';
+        timeInput.value = '07:28';
+      }
+
+      modal.classList.add('open');
+      setTimeout(() => nameInput.focus(), 50);
+    }
+
+    function closeReminderModal() {
+      editingReminderKey = null;
+      document.getElementById('reminder-modal').classList.remove('open');
+    }
+
+    function handleReminderBackdropClick(event) {
+      if (event.target.id === 'reminder-modal') closeReminderModal();
+    }
+
+    function handleReminderKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submitReminderModal();
+      } else if (event.key === 'Escape') {
+        closeReminderModal();
+      }
+    }
+
+    async function submitReminderModal() {
+      const name = document.getElementById('reminder-name-input').value.trim();
+      if (!name) return;
+
+      const time = document.getElementById('reminder-time').value || '07:28';
+      const dayOfMonth = Number(document.getElementById('reminder-day-month').value) || 1;
+      const dayOfWeek = Number(document.getElementById('reminder-day-week').value);
+
+      const key = editingReminderKey || getNextKey('reminder', reminders);
+      reminders[key] = {
+        name,
+        freq: reminderFreq,
+        dayOfMonth,
+        dayOfWeek: Number.isNaN(dayOfWeek) ? 1 : dayOfWeek,
+        time,
+        updatedAt: Date.now()
+      };
+
+      closeReminderModal();
+      await storage.setItem(key, JSON.stringify(reminders[key]));
+      tg?.HapticFeedback?.notificationOccurred('success');
+      render();
+      await syncRemindersToGas();
+    }
+
+    async function deleteReminder(key) {
+      openMenuKey = null;
+      const r = reminders[key];
+      if (!r) return;
+
+      const doDelete = async () => {
+        delete reminders[key];
+        await storage.removeItem(key);
+        render();
+        await syncRemindersToGas();
+      };
+
+      const msg = `Удалить напоминалку «${r.name}»?`;
+      if (tg?.showConfirm) tg.showConfirm(msg, ok => { if (ok) doDelete(); });
+      else if (confirm(msg)) await doDelete();
     }
 
     function escapeHtml(str) {
@@ -796,8 +977,11 @@
         .replace(/"/g, '"');
     }
 
-    function buildMoreMenuHtml(key) {
+    function buildMoreMenuHtml(key, isReminder = false) {
       const isOpen = openMenuKey === key;
+      const editHandler = isReminder ? `openReminderModal('${key}')` : `openRenameModal('${key}')`;
+      const delHandler = isReminder ? `deleteReminder('${key}')` : `deleteItem('${key}')`;
+      const editLabel = isReminder ? 'Редактировать' : 'Переименовать';
       return `
         <div class="menu-wrap" onclick="event.stopPropagation()">
           <button type="button" class="more-btn" onclick="toggleItemMenu(event, '${key}')" aria-label="Меню">
@@ -808,8 +992,8 @@
             </svg>
           </button>
           <div class="dropdown-menu${isOpen ? ' open' : ''}" role="menu">
-            <button type="button" class="dropdown-item" role="menuitem" onclick="openRenameModal('${key}')">Переименовать</button>
-            <button type="button" class="dropdown-item danger" role="menuitem" onclick="deleteItem('${key}')">Удалить</button>
+            <button type="button" class="dropdown-item" role="menuitem" onclick="${editHandler}">${editLabel}</button>
+            <button type="button" class="dropdown-item danger" role="menuitem" onclick="${delHandler}">Удалить</button>
           </div>
         </div>
       `;
@@ -827,7 +1011,6 @@
 
     function buildYearBoardHtml(scrollKey, columns, currentWeekIdx, currentTodayStr, renderCellHtml) {
       const weekdaysHtml = WEEKDAYS.map(ch => `<div class="weekday-label">${ch}</div>`).join('');
-
       let dotsHtml = '';
       let weeksHtml = '';
 
@@ -852,7 +1035,37 @@
       `;
     }
 
+    function renderReminders() {
+      const container = document.getElementById('reminders-container');
+      container.innerHTML = '';
+      const entries = Object.entries(reminders).filter(([, r]) => Boolean(r));
+
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Напоминалок пока нет. Нажмите + чтобы добавить.';
+        container.appendChild(empty);
+        return;
+      }
+
+      entries.forEach(([key, r]) => {
+        const row = document.createElement('div');
+        row.className = 'reminder-card';
+        row.innerHTML = `
+          ${buildMoreMenuHtml(key, true)}
+          <div class="reminder-title">${escapeHtml(r.name)}</div>
+          <div class="reminder-schedule">${escapeHtml(formatReminderSchedule(r))}</div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
     function render() {
+      if (currentScreen === 'reminders') {
+        renderReminders();
+        return;
+      }
+
       captureScrollPositions();
 
       const tasksEl = document.getElementById('tasks-container');
@@ -895,7 +1108,7 @@
           : (selectedYear < currentYear ? yearColumns.length + 1 : 0);
 
         const stepHtml = buildYearStepHtml(key, selectedYear, currentYear);
-        const menuHtml = buildMoreMenuHtml(key);
+        const menuHtml = buildMoreMenuHtml(key, false);
 
         if (item.type === 'task') {
           const completed = getCompletedList(item);
@@ -914,19 +1127,14 @@
           const streak = calcStreak(completed, currentNow);
 
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
-            if (!cell.dateStr) {
-              return `<div class="grid-dot empty-slot"></div>`;
-            }
+            if (!cell.dateStr) return `<div class="grid-dot empty-slot"></div>`;
             const beforeCreated = cell.dayIndex < startDay;
             const isFuture = cell.dayIndex > currentDayIdx;
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
             let bg = '#2c2c2e';
-            if (active) {
-              bg = DONE_COLOR;
-            } else if (!beforeCreated && dayEnded) {
-              bg = MISSED_COLOR;
-            }
+            if (active) bg = DONE_COLOR;
+            else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
             const futureClass = isFuture ? ' future-day' : '';
@@ -970,19 +1178,14 @@
           const color = item.color || '#38bdf8';
 
           const boardHtml = buildYearBoardHtml(`habit:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
-            if (!cell.dateStr) {
-              return `<div class="grid-dot habit-dot empty-slot"></div>`;
-            }
+            if (!cell.dateStr) return `<div class="grid-dot habit-dot empty-slot"></div>`;
             const beforeCreated = createdDay !== null && cell.dayIndex < createdDay;
             const isFuture = cell.dayIndex > currentDayIdx;
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
             let bg = '#2c2c2e';
-            if (active) {
-              bg = color;
-            } else if (!beforeCreated && dayEnded) {
-              bg = MISSED_COLOR;
-            }
+            if (active) bg = color;
+            else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
             const futureClass = isFuture ? ' future-day' : '';
@@ -1097,6 +1300,14 @@
         closeModal();
         await addNewItem(selectedType, name, selectedColor);
       }
+    }
+
+    const dayMonthSelect = document.getElementById('reminder-day-month');
+    for (let d = 1; d <= 31; d++) {
+      const opt = document.createElement('option');
+      opt.value = String(d);
+      opt.textContent = String(d);
+      dayMonthSelect.appendChild(opt);
     }
 
     const picker = document.getElementById('color-picker');
