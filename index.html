@@ -293,6 +293,10 @@
       cursor: default;
       pointer-events: none;
     }
+    .grid-dot.future-day {
+      cursor: default;
+      pointer-events: none;
+    }
     .week-row {
       display: grid;
       grid-auto-flow: column;
@@ -413,6 +417,8 @@
     let tg = null;
     const COLORS = ['#38bdf8', '#a855f7', '#f87171', '#4ade80', '#fbbf24'];
     const WEEKDAYS = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
+    const MISSED_COLOR = '#ef4444';
+    const DONE_COLOR = '#4ade80';
     let selectedColor = COLORS[0];
     let selectedType = 'task';
     let taskFilter = 'active';
@@ -422,6 +428,7 @@
     let items = {};
     let selectedYears = {};
     let appStarted = false;
+    let midnightTimerId = null;
 
     const scrollPositions = {};
     const initializedScrollKeys = new Set();
@@ -440,6 +447,23 @@
 
     function getOmskYear(timestampMs) {
       return Number(omskDateStr(timestampMs).slice(0, 4));
+    }
+
+    function getMsUntilNextOmskMidnight(nowMs) {
+      const nextDayIdx = omskDayIndex(nowMs) + 1;
+      const nextMidnightUtcMs = nextDayIdx * DAY_MS - OMSK_OFFSET_MS;
+      return Math.max(250, nextMidnightUtcMs - nowMs + 50);
+    }
+
+    function scheduleMidnightReset() {
+      if (midnightTimerId) {
+        clearTimeout(midnightTimerId);
+      }
+      const delay = getMsUntilNextOmskMidnight(Date.now());
+      midnightTimerId = setTimeout(() => {
+        render();
+        scheduleMidnightReset();
+      }, delay);
     }
 
     function buildOmskYearColumns(year) {
@@ -603,6 +627,7 @@
 
       await handleStartParam();
       render();
+      scheduleMidnightReset();
       setInterval(render, 30000);
     };
 
@@ -696,9 +721,16 @@
     async function toggleHabitDate(key, dateStr) {
       const item = items[key];
       if (!item || item.type !== 'habit') return;
+
+      const todayDayIdx = omskDayIndex(Date.now());
+      const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
+
+      // Запрет на отметку будущих дней
+      if (targetDay > todayDayIdx) return;
+
+      // Запрет на отметку дней до создания привычки
       if (typeof item.createdAt === 'number') {
         const createdDay = omskDayIndex(item.createdAt);
-        const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
         if (targetDay < createdDay) return;
       }
 
@@ -718,15 +750,21 @@
       const item = items[key];
       if (!item) return;
 
+      const now = Date.now();
+      const todayDayIdx = omskDayIndex(now);
+
       if (item.type === 'habit') {
-        await toggleHabitDate(key, omskDateStr(Date.now()));
+        await toggleHabitDate(key, omskDateStr(now));
         return;
       }
 
+      // Для дел запрещаем отмечать дату выполнения в будущем
       if (item.completedAt) {
         item.completedAt = null;
       } else {
-        item.completedAt = Date.now();
+        const completedDay = omskDayIndex(now);
+        if (completedDay > todayDayIdx) return;
+        item.completedAt = now;
         tg?.HapticFeedback?.notificationOccurred('success');
       }
       await storage.setItem(key, JSON.stringify(item));
@@ -876,20 +914,22 @@
           const createdAt = item.createdAt || currentNow;
           const endTime = item.completedAt || currentNow;
           const startDay = omskDayIndex(createdAt);
-          const endDay = Math.max(startDay, omskDayIndex(endTime));
+          const endDay = Math.min(currentDayIdx, Math.max(startDay, omskDayIndex(endTime)));
           const daysCount = endDay - startDay + 1;
-          const dotColor = isDone ? '#4ade80' : '#ef4444';
+          const dotColor = isDone ? DONE_COLOR : MISSED_COLOR;
 
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) {
               return `<div class="grid-dot empty-slot"></div>`;
             }
             const beforeCreated = cell.dayIndex < startDay;
-            const inSpan = !beforeCreated && cell.dayIndex <= endDay;
+            const isFuture = cell.dayIndex > currentDayIdx;
+            const inSpan = !beforeCreated && !isFuture && cell.dayIndex <= endDay;
             const bg = inSpan ? dotColor : '#2c2c2e';
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
-            return `<div class="grid-dot${todayClass}${inactiveClass}" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
+            const futureClass = isFuture ? ' future-day' : '';
+            return `<div class="grid-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}" style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
@@ -904,7 +944,7 @@
                   </div>
                 </div>
               </div>
-              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? 'background-color: #4ade80; color: #0f0f11;' : ''}" title="${isDone ? 'Вернуть в активные' : 'Выполнить'}">✓</button>
+              <button class="check-btn" onclick="toggleItem('${key}')" style="${isDone ? `background-color: ${DONE_COLOR}; color: #0f0f11;` : ''}" title="${isDone ? 'Вернуть в активные' : 'Выполнить'}">✓</button>
             </div>
             ${boardHtml}
           `;
@@ -929,12 +969,20 @@
               return `<div class="grid-dot habit-dot empty-slot"></div>`;
             }
             const beforeCreated = createdDay !== null && cell.dayIndex < createdDay;
+            const isFuture = cell.dayIndex > currentDayIdx;
             const active = completedSet.has(cell.dateStr);
-            const bg = active ? color : `${color}22`;
+            const dayEnded = cell.dayIndex < currentDayIdx;
+            let bg = '#2c2c2e';
+            if (active) {
+              bg = color;
+            } else if (!beforeCreated && dayEnded) {
+              bg = MISSED_COLOR;
+            }
             const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
             const inactiveClass = beforeCreated ? ' inactive-before' : '';
-            const clickAttr = beforeCreated ? '' : ` onclick="toggleHabitDate('${key}', '${cell.dateStr}')"`;
-            return `<div class="grid-dot habit-dot${todayClass}${inactiveClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
+            const futureClass = isFuture ? ' future-day' : '';
+            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleHabitDate('${key}', '${cell.dateStr}')"`;
+            return `<div class="grid-dot habit-dot${todayClass}${inactiveClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color: ${bg};"></div>`;
           });
 
           card.innerHTML = `
