@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.4</title>
+  <title>Трекер Красивый v2.5</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -170,7 +170,6 @@
     .title-group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
     .title-text { min-width: 0; flex: 1; }
 
-    /* Компактное меню у кнопки ••• */
     .menu-wrap { position: relative; flex-shrink: 0; }
     .more-btn {
       width: 36px; height: 36px; border-radius: 50%; background: #2c2c2e;
@@ -210,7 +209,6 @@
     .dropdown-item:hover { background: #323236; }
     .dropdown-item.danger { color: #f87171; }
 
-    /* Экран напоминалок */
     .reminder-card {
       background-color: var(--card-bg);
       border-radius: 18px;
@@ -296,7 +294,6 @@
     }
     .check-btn:active { transform: scale(0.9); }
 
-    /* Фиксированная колонка дней недели + прокручиваемая годовая сетка */
     .year-frame { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
     .weekday-col {
       display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap);
@@ -320,7 +317,6 @@
     .week-num.upcoming { color: #ffffff; }
     .week-num.past { color: #8e8e93; }
 
-    /* Модальные окна */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       align-items: center; justify-content: center; padding: 18px; z-index: 100;
@@ -392,7 +388,7 @@
 
   <header>
     <div class="header-left">
-      <div class="logo">Трекер <span>Красивый</span></div>
+      <div class="logo">Трекер <span>Красивы</span></div>
       <div class="screen-switch" role="tablist" aria-label="Экраны">
         <button type="button" class="screen-btn active" id="tab-screen-tracker" onclick="setScreen('tracker')">Дела</button>
         <button type="button" class="screen-btn" id="tab-screen-reminders" onclick="setScreen('reminders')">Напоминалки</button>
@@ -454,7 +450,6 @@
     <div id="reminders-container"></div>
   </section>
 
-  <!-- Модалка создания / переименования -->
   <div class="modal" id="modal" onclick="handleModalBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title" id="modal-title">Переименовать</div>
@@ -471,7 +466,6 @@
     </div>
   </div>
 
-  <!-- Модалка редактирования истории отметок (прошлые дни можно, будущие нельзя) -->
   <div class="modal" id="history-modal" onclick="handleHistoryBackdropClick(event)">
     <div class="modal-content wide">
       <div class="modal-title visible" id="history-modal-title">Редактировать отметки</div>
@@ -494,7 +488,6 @@
     </div>
   </div>
 
-  <!-- Модалка напоминалки -->
   <div class="modal" id="reminder-modal" onclick="handleReminderBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title visible" id="reminder-modal-title">Новая напоминалка</div>
@@ -561,7 +554,6 @@
     let selectedYears = {};
     let appStarted = false;
     let midnightTimerId = null;
-    let cachedPlace = 'Telegram Mini App';
 
     const scrollPositions = {};
     const initializedScrollKeys = new Set();
@@ -590,19 +582,6 @@
       if (Array.isArray(item.completed)) return item.completed;
       if (item.type === 'task' && item.completedAt) return [omskDateStr(item.completedAt)];
       return [];
-    }
-
-    function detectPlaceAsync() {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(3);
-          const lon = pos.coords.longitude.toFixed(3);
-          cachedPlace = `${lat}, ${lon}`;
-        },
-        () => {},
-        { timeout: 4000, maximumAge: 600000 }
-      );
     }
 
     function setScreen(screen) {
@@ -711,7 +690,6 @@
       appStarted = true;
       tg = window.Telegram?.WebApp;
       if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0f0f11'); tg.setBackgroundColor('#0f0f11'); }
-      detectPlaceAsync();
 
       const allKeys = await storage.getKeys();
       const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_') || k.startsWith('reminder_'));
@@ -802,6 +780,7 @@
       const item = items[key];
       if (!item) return;
       const nowMs = Date.now();
+      const todayStr = omskDateStr(nowMs);
       const todayDayIdx = omskDayIndex(nowMs);
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
       if (targetDay > todayDayIdx) return;
@@ -816,19 +795,17 @@
       } else {
         item.completed.push(dateStr);
         if (item.type === 'task') {
-          const isToday = targetDay === todayDayIdx;
           item.completedMeta[dateStr] = {
             at: nowMs,
-            recordedDate: omskDateStr(nowMs),
+            recordedDate: todayStr,
             recordedTime: omskTimeStr(nowMs),
-            place: cachedPlace,
-            retroactive: !isToday
+            retroactive: targetDay < todayDayIdx
           };
         }
         tg?.HapticFeedback?.notificationOccurred('success');
       }
 
-      if (item.type === 'task' && dateStr === omskDateStr(nowMs) && options.switchTaskFilterToDone && item.completed.includes(dateStr)) {
+      if (item.type === 'task' && dateStr === todayStr && options.switchTaskFilterToDone && item.completed.includes(dateStr)) {
         taskFilter = 'done';
       }
 
@@ -853,13 +830,15 @@
       else if (confirm(msg)) await doDelete();
     }
 
-    /* Модалка редактирования истории */
     function openHistoryModal(key) {
       openMenuKey = null;
       const item = items[key];
       if (!item) return;
       historyKey = key;
-      historyYear = Math.max(getOmskYear(Date.now()), selectedYears[key] || getOmskYear(Date.now()));
+      const year = Math.max(getOmskYear(Date.now()), selectedYears[key] || getOmskYear(Date.now()));
+      historyYear = year;
+      delete scrollPositions[`history:${key}:${year}`];
+      initializedScrollKeys.delete(`history:${key}:${year}`);
       renderHistoryModal();
       document.getElementById('history-modal').classList.add('open');
     }
@@ -867,12 +846,15 @@
     function changeHistoryYear(delta) {
       const currentYear = getOmskYear(Date.now());
       historyYear = Math.max(currentYear, (historyYear || currentYear) + delta);
+      delete scrollPositions[`history:${historyKey}:${historyYear}`];
+      initializedScrollKeys.delete(`history:${historyKey}:${historyYear}`);
       renderHistoryModal();
     }
 
     function closeHistoryModal() {
       historyKey = null;
       document.getElementById('history-modal').classList.remove('open');
+      render();
     }
 
     function handleHistoryBackdropClick(e) {
@@ -888,6 +870,11 @@
       const currentDayIdx = omskDayIndex(nowMs);
       const year = Math.max(currentYear, historyYear || currentYear);
       const columns = buildOmskYearColumns(year);
+      const currentWeekCol = columns.find(col => col.days.some(d => d.dayIndex === currentDayIdx));
+      const currentWeekIdx = year === currentYear
+        ? (currentWeekCol ? currentWeekCol.weekIndex : columns.length)
+        : (year < currentYear ? columns.length + 1 : 0);
+
       const completed = getCompletedList(item);
       const completedSet = new Set(completed);
       const doneColor = item.type === 'habit' ? (item.color || '#38bdf8') : DONE_COLOR;
@@ -901,7 +888,7 @@
         </span>
       `;
 
-      const boardHtml = buildYearBoardHtml(`history:${historyKey}:${year}`, columns, 999, currentTodayStr, (cell) => {
+      const boardHtml = buildYearBoardHtml(`history:${historyKey}:${year}`, columns, currentWeekIdx, currentTodayStr, (cell) => {
         if (!cell.dateStr) return `<div class="grid-dot empty-slot"></div>`;
         const isFuture = cell.dayIndex > currentDayIdx;
         const active = completedSet.has(cell.dateStr);
@@ -916,6 +903,7 @@
         return `<div class="grid-dot${dotClass}${todayClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
       });
       document.getElementById('history-board-container').innerHTML = boardHtml;
+      restoreScrollPositions();
 
       const metaEntries = Object.entries(item.completedMeta || {})
         .sort((a, b) => b[0].localeCompare(a[0]))
@@ -924,17 +912,15 @@
       if (item.type === 'task' && metaEntries.length) {
         metaBox.innerHTML = metaEntries.map(([d, m]) => {
           const when = m?.recordedDate ? `${m.recordedDate} ${m.recordedTime || ''}` : d;
-          const place = m?.place || 'Telegram Mini App';
-          return `<div>• <b>${d}</b> — выполнено: ${escapeHtml(when)} (${escapeHtml(place)})</div>`;
+          return `<div>• <b>${d}</b> — отмечено: ${escapeHtml(when)}</div>`;
         }).join('');
       } else {
         metaBox.textContent = item.type === 'task'
-          ? 'Отметок с датой/местом выполнения пока нет.'
+          ? 'Отметок с датой выполнения пока нет.'
           : `Отмечено дней: ${completed.length}. Серия: ${calcStreak(completed, nowMs)}.`;
       }
     }
 
-    /* Напоминалки */
     function formatReminderParts(r) {
       const time = r.time || '07:28';
       if (r.freq === 'weekly') return { interval: `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'}`, time };
@@ -1168,7 +1154,7 @@
           const streak = calcStreak(completed, currentNow);
           const todayMeta = item.completedMeta?.[currentTodayStr];
           const proofHtml = isDoneToday && todayMeta
-            ? `<div class="done-proof">Готово: ${escapeHtml(todayMeta.recordedDate || currentTodayStr)} ${escapeHtml(todayMeta.recordedTime || '')} · ${escapeHtml(todayMeta.place || 'Telegram Mini App')}</div>`
+            ? `<div class="done-proof">Готово: ${escapeHtml(todayMeta.recordedDate || currentTodayStr)} ${escapeHtml(todayMeta.recordedTime || '')}</div>`
             : '';
 
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
