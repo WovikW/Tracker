@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.2</title>
+  <title>Трекер Красивый v2.3</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -257,11 +257,27 @@
     }
     .reminder-schedule {
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      line-height: 1.12;
       text-align: right;
-      font-size: clamp(13px, 3.6vw, 15px);
+      white-space: nowrap;
+    }
+    .reminder-interval {
+      font-size: 12.5px;
       color: var(--text-muted);
       font-weight: 500;
-      white-space: nowrap;
+    }
+    .reminder-time {
+      font-size: 14px;
+      color: #d1d1d6;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .reminder-card.disabled .reminder-time {
+      color: #636366;
     }
 
     .item-name { font-size: clamp(18px, 5vw, 22px); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
@@ -736,10 +752,12 @@
       else if (confirm(msg)) await doDelete();
     }
 
-    function formatReminderSchedule(r) {
+    function formatReminderParts(r) {
       const time = r.time || '07:28';
-      if (r.freq === 'weekly') return `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'} · ${time}`;
-      return `1 раз/мес · ${Number(r.dayOfMonth) || 1} · ${time}`;
+      if (r.freq === 'weekly') {
+        return { interval: `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'}`, time };
+      }
+      return { interval: `1 раз/мес · ${Number(r.dayOfMonth) || 1}`, time };
     }
 
     async function syncRemindersToGas() {
@@ -884,13 +902,17 @@
       }
       entries.forEach(([key, r]) => {
         const isEnabled = r.enabled !== false;
+        const parts = formatReminderParts(r);
         const row = document.createElement('div');
         row.className = `reminder-card${isEnabled ? '' : ' disabled'}`;
         row.innerHTML = `
           ${buildMoreMenuHtml(key, true)}
           <button type="button" class="reminder-toggle${isEnabled ? ' enabled' : ''}" onclick="toggleReminderEnabled('${key}')" title="${isEnabled ? 'Выключить' : 'Включить'}">${isEnabled ? '✓' : ''}</button>
           <div class="reminder-title">${escapeHtml(r.name)}</div>
-          <div class="reminder-schedule">${escapeHtml(formatReminderSchedule(r))}</div>
+          <div class="reminder-schedule">
+            <span class="reminder-interval">${escapeHtml(parts.interval)}</span>
+            <span class="reminder-time">${escapeHtml(parts.time)}</span>
+          </div>
         `;
         container.appendChild(row);
       });
