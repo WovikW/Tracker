@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.3</title>
+  <title>Трекер Красивый v2.4</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -183,7 +183,7 @@
       position: absolute;
       top: calc(100% + 6px);
       left: 0;
-      min-width: 176px;
+      min-width: 186px;
       background: #242427;
       border: 1px solid #3a3a3e;
       border-radius: 14px;
@@ -197,7 +197,7 @@
       border: none;
       background: transparent;
       color: #ffffff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 500;
       text-align: left;
       padding: 10px 12px;
@@ -265,24 +265,14 @@
       text-align: right;
       white-space: nowrap;
     }
-    .reminder-interval {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-    .reminder-time {
-      font-size: 14px;
-      color: #d1d1d6;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-    .reminder-card.disabled .reminder-time {
-      color: #636366;
-    }
+    .reminder-interval { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+    .reminder-time { font-size: 14px; color: #d1d1d6; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .reminder-card.disabled .reminder-time { color: #636366; }
 
     .item-name { font-size: clamp(18px, 5vw, 22px); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-    .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
-    .item-meta { font-size: clamp(13px, 3.7vw, 16px); color: var(--text-muted); overflow-wrap: anywhere; }
+    .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-top: 6px; }
+    .item-meta { font-size: clamp(13px, 3.7vw, 15px); color: var(--text-muted); overflow-wrap: anywhere; }
+    .done-proof { font-size: 13px; color: #4ade80; margin-top: 4px; overflow-wrap: anywhere; }
 
     .year-step-group { display: inline-flex; align-items: center; gap: 6px; }
     .year-btn {
@@ -306,7 +296,7 @@
     }
     .check-btn:active { transform: scale(0.9); }
 
-    /* Фиксированная колонка дней недели + прокручиваемая годовая сетка (1.5x) */
+    /* Фиксированная колонка дней недели + прокручиваемая годовая сетка */
     .year-frame { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
     .weekday-col {
       display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap);
@@ -324,7 +314,7 @@
     .grid-dot.today-ring { box-shadow: inset 0 0 0 2px #ffffff; }
     .grid-dot.empty-slot { background: transparent !important; box-shadow: none !important; cursor: default; pointer-events: none; }
     .grid-dot.inactive-before { opacity: 0.45; cursor: default; pointer-events: none; }
-    .grid-dot.future-day { cursor: default; pointer-events: none; }
+    .grid-dot.future-day { opacity: 0.25; cursor: not-allowed; pointer-events: none; }
     .week-row { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); gap: var(--gap); align-items: start; }
     .week-num { writing-mode: vertical-rl; text-orientation: upright; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: -2px; justify-self: center; user-select: none; }
     .week-num.upcoming { color: #ffffff; }
@@ -333,12 +323,14 @@
     /* Модальные окна */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      align-items: center; justify-content: center; padding: 20px; z-index: 100;
+      align-items: center; justify-content: center; padding: 18px; z-index: 100;
     }
     .modal.open { display: flex; }
-    .modal-content { background: var(--card-bg); padding: 24px; border-radius: 20px; width: 100%; max-width: 420px; }
+    .modal-content { background: var(--card-bg); padding: 22px; border-radius: 20px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    .modal-content.wide { max-width: 680px; }
     .modal-title { font-size: 21px; font-weight: 600; margin-bottom: 14px; display: none; }
     .modal-title.visible { display: block; }
+    .modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.4; }
     .type-switch { display: flex; gap: 8px; margin-bottom: 16px; background: #121214; padding: 5px; border-radius: 12px; }
     .type-switch.hidden { display: none; }
     .type-btn { flex: 1; padding: 11px; border: none; border-radius: 9px; background: transparent; color: var(--text-muted); font-size: 16px; font-weight: 600; cursor: pointer; }
@@ -355,10 +347,45 @@
     .colors.hidden { display: none; }
     .color-opt { width: 38px; height: 38px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
     .color-opt.selected { border-color: #fff; transform: scale(1.1); }
-    .modal-btns { display: flex; gap: 12px; }
+    .modal-btns { display: flex; gap: 12px; margin-top: 16px; }
     .modal-btns button { flex: 1; padding: 13px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; }
     .btn-cancel { background: #2c2c2e; color: #fff; }
     .btn-save { background: #a3e635; color: #000; }
+
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .history-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .history-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .history-meta-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #121214;
+      border: 1px solid #2c2c2e;
+      font-size: 13px;
+      color: #d1d1d6;
+      max-height: 140px;
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body>
@@ -427,6 +454,7 @@
     <div id="reminders-container"></div>
   </section>
 
+  <!-- Модалка создания / переименования -->
   <div class="modal" id="modal" onclick="handleModalBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title" id="modal-title">Переименовать</div>
@@ -443,6 +471,30 @@
     </div>
   </div>
 
+  <!-- Модалка редактирования истории отметок (прошлые дни можно, будущие нельзя) -->
+  <div class="modal" id="history-modal" onclick="handleHistoryBackdropClick(event)">
+    <div class="modal-content wide">
+      <div class="modal-title visible" id="history-modal-title">Редактировать отметки</div>
+      <div class="modal-subtitle" id="history-modal-subtitle">
+        Нажмите на прошлую или сегодняшнюю ячейку, чтобы отметить или снять «Сделано». Будущие дни заблокированы.
+      </div>
+      <div class="history-toolbar">
+        <div id="history-year-controls"></div>
+        <div class="history-legend">
+          <span><i style="background:#4ade80;"></i>Сделано</span>
+          <span><i style="background:#ef4444;"></i>Пропуск</span>
+          <span><i style="background:#2c2c2e;opacity:0.45;"></i>Будущее</span>
+        </div>
+      </div>
+      <div id="history-board-container"></div>
+      <div class="history-meta-box" id="history-meta-box"></div>
+      <div class="modal-btns">
+        <button type="button" class="btn-save" onclick="closeHistoryModal()">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка напоминалки -->
   <div class="modal" id="reminder-modal" onclick="handleReminderBackdropClick(event)">
     <div class="modal-content">
       <div class="modal-title visible" id="reminder-modal-title">Новая напоминалка</div>
@@ -499,6 +551,8 @@
     let taskFilter = 'active';
     let habitFilter = 'active';
     let editingKey = null;
+    let historyKey = null;
+    let historyYear = null;
     let editingReminderKey = null;
     let reminderFreq = 'monthly';
     let openMenuKey = null;
@@ -507,6 +561,7 @@
     let selectedYears = {};
     let appStarted = false;
     let midnightTimerId = null;
+    let cachedPlace = 'Telegram Mini App';
 
     const scrollPositions = {};
     const initializedScrollKeys = new Set();
@@ -516,6 +571,7 @@
 
     function omskDayIndex(timestampMs) { return Math.floor((timestampMs + OMSK_OFFSET_MS) / DAY_MS); }
     function omskDateStr(timestampMs) { return new Date(timestampMs + OMSK_OFFSET_MS).toISOString().split('T')[0]; }
+    function omskTimeStr(timestampMs) { return new Date(timestampMs + OMSK_OFFSET_MS).toISOString().slice(11, 16); }
     function getOmskYear(timestampMs) { return Number(omskDateStr(timestampMs).slice(0, 4)); }
 
     function getMsUntilNextOmskMidnight(nowMs) {
@@ -534,6 +590,19 @@
       if (Array.isArray(item.completed)) return item.completed;
       if (item.type === 'task' && item.completedAt) return [omskDateStr(item.completedAt)];
       return [];
+    }
+
+    function detectPlaceAsync() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(3);
+          const lon = pos.coords.longitude.toFixed(3);
+          cachedPlace = `${lat}, ${lon}`;
+        },
+        () => {},
+        { timeout: 4000, maximumAge: 600000 }
+      );
     }
 
     function setScreen(screen) {
@@ -642,6 +711,7 @@
       appStarted = true;
       tg = window.Telegram?.WebApp;
       if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0f0f11'); tg.setBackgroundColor('#0f0f11'); }
+      detectPlaceAsync();
 
       const allKeys = await storage.getKeys();
       const targetKeys = allKeys.filter(k => k.startsWith('habit_') || k.startsWith('task_') || k.startsWith('reminder_'));
@@ -658,6 +728,7 @@
             reminders[key] = parsed;
           } else {
             if (parsed.type === 'task' && !Array.isArray(parsed.completed)) parsed.completed = parsed.completedAt ? [omskDateStr(parsed.completedAt)] : [];
+            if (!parsed.completedMeta || typeof parsed.completedMeta !== 'object') parsed.completedMeta = {};
             items[key] = parsed;
           }
         } catch (e) {}
@@ -700,7 +771,9 @@
     async function addNewItem(type, name, color) {
       const key = getNextKey(type, items);
       const now = Date.now();
-      items[key] = type === 'habit' ? { type: 'habit', name, color, createdAt: now, completed: [] } : { type: 'task', name, createdAt: now, completed: [] };
+      items[key] = type === 'habit'
+        ? { type: 'habit', name, color, createdAt: now, completed: [], completedMeta: {} }
+        : { type: 'task', name, createdAt: now, completed: [], completedMeta: {} };
       selectedYears[key] = getOmskYear(now);
       await storage.setItem(key, JSON.stringify(items[key]));
       render();
@@ -725,22 +798,50 @@
       return streak;
     }
 
-    async function toggleItemDate(key, dateStr) {
+    async function toggleItemDate(key, dateStr, options = {}) {
       const item = items[key];
       if (!item) return;
-      const todayDayIdx = omskDayIndex(Date.now());
+      const nowMs = Date.now();
+      const todayDayIdx = omskDayIndex(nowMs);
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
       if (targetDay > todayDayIdx) return;
-      if (typeof item.createdAt === 'number' && targetDay < omskDayIndex(item.createdAt)) return;
+
       item.completed = getCompletedList(item);
+      if (!item.completedMeta || typeof item.completedMeta !== 'object') item.completedMeta = {};
+
       const idx = item.completed.indexOf(dateStr);
-      if (idx > -1) item.completed.splice(idx, 1);
-      else { item.completed.push(dateStr); tg?.HapticFeedback?.notificationOccurred('success'); }
+      if (idx > -1) {
+        item.completed.splice(idx, 1);
+        delete item.completedMeta[dateStr];
+      } else {
+        item.completed.push(dateStr);
+        if (item.type === 'task') {
+          const isToday = targetDay === todayDayIdx;
+          item.completedMeta[dateStr] = {
+            at: nowMs,
+            recordedDate: omskDateStr(nowMs),
+            recordedTime: omskTimeStr(nowMs),
+            place: cachedPlace,
+            retroactive: !isToday
+          };
+        }
+        tg?.HapticFeedback?.notificationOccurred('success');
+      }
+
+      if (item.type === 'task' && dateStr === omskDateStr(nowMs) && options.switchTaskFilterToDone && item.completed.includes(dateStr)) {
+        taskFilter = 'done';
+      }
+
       await storage.setItem(key, JSON.stringify(item));
       render();
+      if (historyKey === key) renderHistoryModal();
     }
 
-    async function toggleItem(key) { await toggleItemDate(key, omskDateStr(Date.now())); }
+    async function toggleItem(key) {
+      const item = items[key];
+      if (!item) return;
+      await toggleItemDate(key, omskDateStr(Date.now()), { switchTaskFilterToDone: item.type === 'task' });
+    }
 
     async function deleteItem(key) {
       openMenuKey = null;
@@ -752,11 +853,91 @@
       else if (confirm(msg)) await doDelete();
     }
 
+    /* Модалка редактирования истории */
+    function openHistoryModal(key) {
+      openMenuKey = null;
+      const item = items[key];
+      if (!item) return;
+      historyKey = key;
+      historyYear = Math.max(getOmskYear(Date.now()), selectedYears[key] || getOmskYear(Date.now()));
+      renderHistoryModal();
+      document.getElementById('history-modal').classList.add('open');
+    }
+
+    function changeHistoryYear(delta) {
+      const currentYear = getOmskYear(Date.now());
+      historyYear = Math.max(currentYear, (historyYear || currentYear) + delta);
+      renderHistoryModal();
+    }
+
+    function closeHistoryModal() {
+      historyKey = null;
+      document.getElementById('history-modal').classList.remove('open');
+    }
+
+    function handleHistoryBackdropClick(e) {
+      if (e.target.id === 'history-modal') closeHistoryModal();
+    }
+
+    function renderHistoryModal() {
+      const item = items[historyKey];
+      if (!item) return;
+      const nowMs = Date.now();
+      const currentYear = getOmskYear(nowMs);
+      const currentTodayStr = omskDateStr(nowMs);
+      const currentDayIdx = omskDayIndex(nowMs);
+      const year = Math.max(currentYear, historyYear || currentYear);
+      const columns = buildOmskYearColumns(year);
+      const completed = getCompletedList(item);
+      const completedSet = new Set(completed);
+      const doneColor = item.type === 'habit' ? (item.color || '#38bdf8') : DONE_COLOR;
+
+      document.getElementById('history-modal-title').textContent = `Редактировать: ${item.name}`;
+      document.getElementById('history-year-controls').innerHTML = `
+        <span class="year-step-group">
+          <button type="button" class="year-btn" onclick="changeHistoryYear(-1)" ${year <= currentYear ? 'disabled' : ''}>‹</button>
+          <span class="item-meta" style="color:#fff;font-weight:600;">${year}</span>
+          <button type="button" class="year-btn" onclick="changeHistoryYear(1)">›</button>
+        </span>
+      `;
+
+      const boardHtml = buildYearBoardHtml(`history:${historyKey}:${year}`, columns, 999, currentTodayStr, (cell) => {
+        if (!cell.dateStr) return `<div class="grid-dot empty-slot"></div>`;
+        const isFuture = cell.dayIndex > currentDayIdx;
+        const active = completedSet.has(cell.dateStr);
+        const dayEnded = cell.dayIndex < currentDayIdx;
+        let bg = '#2c2c2e';
+        if (active) bg = doneColor;
+        else if (dayEnded) bg = MISSED_COLOR;
+        const dotClass = item.type === 'habit' ? ' habit-dot' : '';
+        const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
+        const futureClass = isFuture ? ' future-day' : '';
+        const clickAttr = isFuture ? '' : ` onclick="toggleItemDate('${historyKey}', '${cell.dateStr}', { switchTaskFilterToDone: ${item.type === 'task'} })"`;
+        return `<div class="grid-dot${dotClass}${todayClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
+      });
+      document.getElementById('history-board-container').innerHTML = boardHtml;
+
+      const metaEntries = Object.entries(item.completedMeta || {})
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .slice(0, 8);
+      const metaBox = document.getElementById('history-meta-box');
+      if (item.type === 'task' && metaEntries.length) {
+        metaBox.innerHTML = metaEntries.map(([d, m]) => {
+          const when = m?.recordedDate ? `${m.recordedDate} ${m.recordedTime || ''}` : d;
+          const place = m?.place || 'Telegram Mini App';
+          return `<div>• <b>${d}</b> — выполнено: ${escapeHtml(when)} (${escapeHtml(place)})</div>`;
+        }).join('');
+      } else {
+        metaBox.textContent = item.type === 'task'
+          ? 'Отметок с датой/местом выполнения пока нет.'
+          : `Отмечено дней: ${completed.length}. Серия: ${calcStreak(completed, nowMs)}.`;
+      }
+    }
+
+    /* Напоминалки */
     function formatReminderParts(r) {
       const time = r.time || '07:28';
-      if (r.freq === 'weekly') {
-        return { interval: `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'}`, time };
-      }
+      if (r.freq === 'weekly') return { interval: `1 раз/нед · ${WEEKDAY_NAMES[r.dayOfWeek] || 'Пн'}`, time };
       return { interval: `1 раз/мес · ${Number(r.dayOfMonth) || 1}`, time };
     }
 
@@ -856,9 +1037,21 @@
 
     function buildMoreMenuHtml(key, isReminder = false) {
       const isOpen = openMenuKey === key;
-      const editHandler = isReminder ? `openReminderModal('${key}')` : `openRenameModal('${key}')`;
-      const delHandler = isReminder ? `deleteReminder('${key}')` : `deleteItem('${key}')`;
-      const editLabel = isReminder ? 'Редактировать' : 'Переименовать';
+      if (isReminder) {
+        return `
+          <div class="menu-wrap" onclick="event.stopPropagation()">
+            <button type="button" class="more-btn" onclick="toggleItemMenu(event, '${key}')" aria-label="Меню">
+              <svg width="16" height="6" viewBox="0 0 16 6" fill="none" aria-hidden="true">
+                <circle cx="3" cy="3" r="1.5" fill="currentColor"/><circle cx="8" cy="3" r="1.5" fill="currentColor"/><circle cx="13" cy="3" r="1.5" fill="currentColor"/>
+              </svg>
+            </button>
+            <div class="dropdown-menu${isOpen ? ' open' : ''}" role="menu">
+              <button type="button" class="dropdown-item" role="menuitem" onclick="openReminderModal('${key}')">Редактировать</button>
+              <button type="button" class="dropdown-item danger" role="menuitem" onclick="deleteReminder('${key}')">Удалить</button>
+            </div>
+          </div>
+        `;
+      }
       return `
         <div class="menu-wrap" onclick="event.stopPropagation()">
           <button type="button" class="more-btn" onclick="toggleItemMenu(event, '${key}')" aria-label="Меню">
@@ -867,8 +1060,9 @@
             </svg>
           </button>
           <div class="dropdown-menu${isOpen ? ' open' : ''}" role="menu">
-            <button type="button" class="dropdown-item" role="menuitem" onclick="${editHandler}">${editLabel}</button>
-            <button type="button" class="dropdown-item danger" role="menuitem" onclick="${delHandler}">Удалить</button>
+            <button type="button" class="dropdown-item" role="menuitem" onclick="openHistoryModal('${key}')">Редактировать</button>
+            <button type="button" class="dropdown-item" role="menuitem" onclick="openRenameModal('${key}')">Переименовать</button>
+            <button type="button" class="dropdown-item danger" role="menuitem" onclick="deleteItem('${key}')">Удалить</button>
           </div>
         </div>
       `;
@@ -972,6 +1166,11 @@
           const daysCount = Math.max(1, currentDayIdx - startDay + 1);
           const completedSet = new Set(completed);
           const streak = calcStreak(completed, currentNow);
+          const todayMeta = item.completedMeta?.[currentTodayStr];
+          const proofHtml = isDoneToday && todayMeta
+            ? `<div class="done-proof">Готово: ${escapeHtml(todayMeta.recordedDate || currentTodayStr)} ${escapeHtml(todayMeta.recordedTime || '')} · ${escapeHtml(todayMeta.place || 'Telegram Mini App')}</div>`
+            : '';
+
           const boardHtml = buildYearBoardHtml(`task:${key}:${selectedYear}`, yearColumns, currentWeekIdx, currentTodayStr, (cell) => {
             if (!cell.dateStr) return `<div class="grid-dot empty-slot"></div>`;
             const beforeCreated = cell.dayIndex < startDay;
@@ -980,10 +1179,10 @@
             const dayEnded = cell.dayIndex < currentDayIdx;
             let bg = '#2c2c2e';
             if (active) bg = DONE_COLOR; else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
-            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
+            const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}', { switchTaskFilterToDone: true })"`;
             return `<div class="grid-dot${cell.dateStr === currentTodayStr ? ' today-ring' : ''}${beforeCreated ? ' inactive-before' : ''}${isFuture ? ' future-day' : ''}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
           });
-          card.innerHTML = `<div class="card-header"><div class="title-group">${menuHtml}<div class="title-text"><div class="item-name">${escapeHtml(item.name)}</div><div class="meta-row"><span class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</span>${stepHtml}</div></div></div><div class="actions">${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}<button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color:${DONE_COLOR};color:#0f0f11;` : ''}">✓</button></div></div>${boardHtml}`;
+          card.innerHTML = `<div class="card-header"><div class="title-group">${menuHtml}<div class="title-text"><div class="item-name">${escapeHtml(item.name)}</div>${proofHtml}<div class="meta-row"><span class="item-meta">дней: ${daysCount} • с ${omskDateStr(createdAt)} • ${selectedYear}</span>${stepHtml}</div></div></div><div class="actions">${streak > 0 ? `<div class="streak-badge">${streak}</div>` : ''}<button class="check-btn" onclick="toggleItem('${key}')" style="${isDoneToday ? `background-color:${DONE_COLOR};color:#0f0f11;` : ''}">✓</button></div></div>${boardHtml}`;
           tasksEl.appendChild(card);
         } else {
           const completed = getCompletedList(item);
