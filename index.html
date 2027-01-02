@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Трекер Красивый v2.7</title>
+  <title>Трекер Красивый v2.8</title>
   <script>
     (function() {
       const s = document.createElement('script');
@@ -311,7 +311,7 @@
     .grid-dot.today-ring { box-shadow: inset 0 0 0 2px #ffffff; }
     .grid-dot.empty-slot { background: transparent !important; box-shadow: none !important; cursor: default; pointer-events: none; }
     .grid-dot.inactive-before { opacity: 0.45; cursor: default; pointer-events: none; }
-    .grid-dot.future-day { opacity: 0.25; cursor: not-allowed; pointer-events: none; }
+    .grid-dot.future-day { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
     .week-row { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); gap: var(--gap); align-items: start; }
     .week-num { writing-mode: vertical-rl; text-orientation: upright; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: -2px; justify-self: center; user-select: none; }
     .week-num.upcoming { color: #ffffff; }
@@ -477,12 +477,13 @@
         <div class="history-legend">
           <span><i style="background:#4ade80;"></i>Сделано</span>
           <span><i style="background:#ef4444;"></i>Пропуск</span>
-          <span><i style="background:#2c2c2e;opacity:0.45;"></i>Будущее</span>
+          <span><i style="background:#3f3f46;opacity:0.45;"></i>Будущее</span>
         </div>
       </div>
       <div id="history-board-container"></div>
       <div class="history-meta-box" id="history-meta-box"></div>
       <div class="modal-btns">
+        <button type="button" class="btn-cancel" onclick="cancelHistoryModal()">Отмена</button>
         <button type="button" class="btn-save" onclick="closeHistoryModal()">Готово</button>
       </div>
     </div>
@@ -537,6 +538,7 @@
     const WEEKDAY_NAMES = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 0: 'Вс' };
     const MISSED_COLOR = '#ef4444';
     const DONE_COLOR = '#4ade80';
+    const EMPTY_CELL_COLOR = '#3f3f46';
 
     let currentScreen = 'tracker';
     let selectedColor = COLORS[0];
@@ -546,6 +548,7 @@
     let editingKey = null;
     let historyKey = null;
     let historyYear = null;
+    let historySnapshot = null;
     let editingReminderKey = null;
     let reminderFreq = 'monthly';
     let openMenuKey = null;
@@ -797,6 +800,8 @@
       const targetDay = Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / DAY_MS);
       if (targetDay > todayDayIdx) return;
 
+      const isDraftMode = Boolean(options.draftMode);
+
       item.completed = getCompletedList(item);
       item.completedToday = getCompletedTodayList(item);
       if (!item.completedMeta || typeof item.completedMeta !== 'object') item.completedMeta = {};
@@ -820,11 +825,16 @@
           if (!item.completedToday.includes(todayStr)) {
             item.completedToday.push(todayStr);
           }
-          if (options.switchTaskFilterToDone !== false) {
+          if (!isDraftMode && options.switchTaskFilterToDone !== false) {
             taskFilter = 'done';
           }
         }
         tg?.HapticFeedback?.notificationOccurred('success');
+      }
+
+      if (isDraftMode) {
+        renderHistoryModal();
+        return;
       }
 
       await storage.setItem(key, JSON.stringify(item));
@@ -884,6 +894,7 @@
       const item = items[key];
       if (!item) return;
       historyKey = key;
+      historySnapshot = JSON.stringify(item);
       const year = Math.max(getOmskYear(Date.now()), selectedYears[key] || getOmskYear(Date.now()));
       historyYear = year;
       delete scrollPositions[`history:${key}:${year}`];
@@ -900,14 +911,42 @@
       renderHistoryModal();
     }
 
-    function closeHistoryModal() {
+    async function cancelHistoryModal() {
+      const key = historyKey;
+      const snapshot = historySnapshot;
       historyKey = null;
+      historySnapshot = null;
+      if (key && snapshot) {
+        items[key] = JSON.parse(snapshot);
+      }
       document.getElementById('history-modal').classList.remove('open');
       render();
     }
 
+    async function closeHistoryModal() {
+      const key = historyKey;
+      const snapshot = historySnapshot;
+      historyKey = null;
+      historySnapshot = null;
+      document.getElementById('history-modal').classList.remove('open');
+      if (key && items[key]) {
+        const item = items[key];
+        const todayStr = omskDateStr(Date.now());
+        if (item.type === 'task' && snapshot) {
+          const prevItem = JSON.parse(snapshot);
+          const wasDoneToday = isTaskDoneToday(prevItem, todayStr);
+          const nowDoneToday = isTaskDoneToday(item, todayStr);
+          if (!wasDoneToday && nowDoneToday) {
+            taskFilter = 'done';
+          }
+        }
+        await storage.setItem(key, JSON.stringify(item));
+      }
+      render();
+    }
+
     function handleHistoryBackdropClick(e) {
-      if (e.target.id === 'history-modal') closeHistoryModal();
+      if (e.target.id === 'history-modal') cancelHistoryModal();
     }
 
     function renderHistoryModal() {
@@ -942,13 +981,13 @@
         const isFuture = cell.dayIndex > currentDayIdx;
         const active = completedSet.has(cell.dateStr);
         const dayEnded = cell.dayIndex < currentDayIdx;
-        let bg = '#2c2c2e';
+        let bg = EMPTY_CELL_COLOR;
         if (active) bg = doneColor;
         else if (dayEnded) bg = MISSED_COLOR;
         const dotClass = item.type === 'habit' ? ' habit-dot' : '';
         const todayClass = cell.dateStr === currentTodayStr ? ' today-ring' : '';
         const futureClass = isFuture ? ' future-day' : '';
-        const clickAttr = isFuture ? '' : ` onclick="toggleItemDate('${historyKey}', '${cell.dateStr}', { switchTaskFilterToDone: ${item.type === 'task'} })"`;
+        const clickAttr = isFuture ? '' : ` onclick="toggleItemDate('${historyKey}', '${cell.dateStr}', { draftMode: true, switchTaskFilterToDone: ${item.type === 'task'} })"`;
         return `<div class="grid-dot${dotClass}${todayClass}${futureClass}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
       });
       document.getElementById('history-board-container').innerHTML = boardHtml;
@@ -1212,7 +1251,7 @@
             const isFuture = cell.dayIndex > currentDayIdx;
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
-            let bg = '#2c2c2e';
+            let bg = EMPTY_CELL_COLOR;
             if (active) bg = DONE_COLOR; else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}', { switchTaskFilterToDone: true })"`;
             return `<div class="grid-dot${cell.dateStr === currentTodayStr ? ' today-ring' : ''}${beforeCreated ? ' inactive-before' : ''}${isFuture ? ' future-day' : ''}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
@@ -1237,7 +1276,7 @@
             const isFuture = cell.dayIndex > currentDayIdx;
             const active = completedSet.has(cell.dateStr);
             const dayEnded = cell.dayIndex < currentDayIdx;
-            let bg = '#2c2c2e';
+            let bg = EMPTY_CELL_COLOR;
             if (active) bg = color; else if (!beforeCreated && dayEnded) bg = MISSED_COLOR;
             const clickAttr = (beforeCreated || isFuture) ? '' : ` onclick="toggleItemDate('${key}', '${cell.dateStr}')"`;
             return `<div class="grid-dot habit-dot${cell.dateStr === currentTodayStr ? ' today-ring' : ''}${beforeCreated ? ' inactive-before' : ''}${isFuture ? ' future-day' : ''}" title="${cell.dateStr}"${clickAttr} style="background-color:${bg};"></div>`;
